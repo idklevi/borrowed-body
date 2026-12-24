@@ -1,0 +1,52 @@
+// The factory's tools: dark steel covered in fine text, so they never look like the living, blocky characters.
+import * as THREE from 'three';
+import { glyphMaterial } from './glyph.js';
+import { groundMark } from './fx.js';
+import { shadow } from './creature.js';
+import { KINDS, MAGNET } from './enemies.js';
+
+const ss = THREE.MathUtils.smoothstep, damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt)), box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n);
+const HOT = new THREE.Color(0xff5a30);
+
+function build(kind) {
+  const root = new THREE.Group(), mats = [], lights = []; const mat = o => { const m = glyphMaterial({ ramp: 'steel', density: 17, fill: .9, gain: 1.25, ...o }); mats.push(m); return m; };
+  const steel = mat({ color: 0x8496a6 }), dark = mat({ color: 0x4e5b68, density: 20 }), light = (color) => { const m = mat({ color, density: 14, emissive: .9, fill: 1.4 }); m.userData.own = new THREE.Color(color); lights.push(m); return m; };
+  const add = (parent, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); parent.add(o); return o; }, moving = {};
+  if (kind === 'sweeper') {
+    const orange = light(0xe8893a), hull = box(.92, .42, .86); { const p = hull.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setZ(i, p.getZ(i) * .55 - .12); p.setX(i, p.getX(i) * .8); } hull.computeVertexNormals(); }
+    add(root, hull, steel, 0, .40); add(root, box(.95, .09, .9), orange, 0, .20); moving.eye = add(root, box(.34, .10, .06), light(0xffc060), 0, .47, .30, -.5);
+    for (const x of [-.42, .42]) for (const z of [-.28, .28]) add(root, cyl(.15, .15, .14), dark, x, .15, z, 0, 0, Math.PI / 2);
+    const arm = moving.arm = new THREE.Group(); arm.position.set(0, .72, -.05); root.add(arm); add(root, cyl(.12, .17, .24), dark, 0, .62, -.05); add(arm, box(.12, .1, 1.15), steel, 0, 0, .5); add(arm, box(.95, .16, .2), orange, 0, -.04, 1.1); add(arm, box(.88, .42, .13), mat({ color: 0xc9a468, ramp: 'wood', density: 22 }), 0, -.32, 1.1);
+  } else if (kind === 'crusher') {
+    const red = light(0xd9553d); for (const s of [-1, 1]) { const leg = moving[s < 0 ? 'legL' : 'legR'] = new THREE.Group(); leg.position.set(s * .34, .75, 0); root.add(leg); add(leg, box(.24, .7, .3), dark, 0, -.32); add(leg, box(.36, .16, .52), steel, 0, -.67, .06); }
+    add(root, box(1.05, .8, .62), steel, 0, 1.12); add(root, box(1.1, .1, .66), red, 0, .78); moving.eye = add(root, box(.5, .13, .06), light(0xffa040), 0, 1.24, .33);
+    const arm = moving.arm = new THREE.Group(); arm.position.set(0, 1.35, 0); root.add(arm); for (const s of [-1, 1]) add(arm, box(.14, .16, 1.25), dark, s * .58, .05, .5); add(arm, box(1.36, .62, .72), steel, 0, .05, 1.25); add(arm, box(1.4, .14, .76), red, 0, -.24, 1.25);
+  } else {
+    const violet = light(0xa78bfa), core = moving.arm = new THREE.Group(); core.position.y = .95; root.add(core); add(core, new THREE.TorusGeometry(.40, .15, 10, 22, Math.PI).rotateX(Math.PI / 2).rotateY(0), steel, 0, 0, -.05, 0, Math.PI, 0);
+    for (const s of [-1, 1]) { add(core, box(.28, .28, .42), steel, s * .40, 0, .14); add(core, box(.30, .30, .16), s < 0 ? violet : light(0xf0ecff), s * .40, 0, .42); } moving.eye = add(core, new THREE.SphereGeometry(.13, 14, 10), light(0xcdb8ff), 0, 0, -.12); add(root, cyl(.1, .34, .3), dark, 0, .28); add(root, cyl(.36, .36, .08), violet, 0, .1);
+  }
+  root.add(shadow(kind === 'crusher' ? 1.15 : .95));
+  const mark = groundMark(kind === 'magnet' ? 0xa78bfa : 0xff5a34), rings = kind === 'magnet' ? [0, 1, 2].map(() => groundMark(0xa78bfa)) : [];
+  let walk = 0, flash = 0, turn = 0, gone = 1;
+  return { kind, root, marks: [mark, ...rings], hit() { flash = 1; },
+    hide() { root.visible = false; mark.show(null); rings.forEach(r => r.show(null)); }, start(e) { gone = 1; flash = 0; turn = kind === 'crusher' ? -.55 : 0; walk = 0; root.visible = true; },
+    chest: v => v.set(root.position.x + (Math.random() - .5) * .7, .3 + Math.random() * (kind === 'crusher' ? 1.4 : .6), root.position.z + (Math.random() - .5) * .7),
+    update(e, dt, t) {
+      root.position.set(e.pos.x, 0, e.pos.z); root.rotation.y = e.yaw; walk += e.moved * dt; flash = damp(flash, 0, 14, dt); gone = e.dead ? Math.min(e.t / .5, 1) : e.state === 'form' ? 1 - Math.min(e.t / .7, 1) : 0; root.visible = gone < 1;
+      const K = KINDS[kind].rules, wind = e.state === 'windup' ? Math.min(e.t / K.windup, 1) : 0, shakeIt = e.state === 'stagger' || e.state === 'jam' ? Math.sin(t * 60) * .05 : 0; root.rotation.z = shakeIt; let heat = wind;
+      if (kind === 'sweeper') { const to = wind ? -1.9 * ss(wind, 0, .7) : e.state === 'strike' ? -1.9 + 3.6 * Math.min(e.t / .14, 1) : e.state === 'recover' ? 1.7 * (1 - ss(e.t, .1, .6)) : Math.sin(t * 2 + e.pos.x) * .12; turn = damp(turn, to, e.state === 'strike' ? 60 : 16, dt); moving.arm.rotation.y = turn; root.position.y = Math.abs(Math.sin(walk * 9)) * .025; }
+      if (kind === 'crusher') { const to = wind ? -.55 - 1.15 * ss(wind, 0, .75) : e.state === 'strike' ? .52 : e.state === 'recover' && e.t < .55 ? .52 : e.state === 'stagger' ? -.1 : -.55; turn = damp(turn, to, e.state === 'strike' ? 70 : 9, dt); moving.arm.rotation.x = turn; const s = Math.sin(walk * 3.4); moving.legL.rotation.x = s * .55; moving.legR.rotation.x = -s * .55; root.position.y = Math.abs(s) * .06; }
+      if (kind === 'magnet') { heat = e.state === 'warn' ? e.t / MAGNET.warn : e.pulling ? 1 : 0; moving.arm.position.y = .95 + Math.sin(t * 2.6) * .07; moving.arm.rotation.z = e.pulling ? Math.sin(t * 40) * .05 : 0; root.rotation.x = e.state === 'jam' ? .4 : 0;
+        rings.forEach((r, i) => { const k = ((t * (e.pulling ? 1.1 : .55) + i / 3) % 1), on = e.pulling || e.state === 'warn'; r.show(on ? { x: e.pos.x, z: e.pos.z, r: e.pulling ? MAGNET.range * (1 - k) : MAGNET.range * k * heat + .4, fill: -1 } : null); }); }
+      else mark.show(wind || e.state === 'strike' ? { x: e.pos.x, z: e.pos.z, r: K.reach + .1, fill: wind || 1, yaw: e.yaw, half: K.halfArc + .06 } : null);
+      for (const m of lights) { m.uniforms.uEmissive.value = .8 + heat * 3; m.uniforms.uColor.value.copy(m.userData.own).lerp(kind === 'magnet' ? m.userData.own : HOT, heat * .7); }
+      for (const m of mats) { m.uniforms.uFlash.value = flash; m.uniforms.uGone.value = gone; m.uniforms.uWound.value = (1 - Math.max(e.hp, 0) / e.maxHp) * .3; }
+    } };
+}
+/** Bodies are kept and reused, so nothing is built in the middle of a fight. */
+export function makeRobots(scene) {
+  const all = [], using = new Map(); for (const [kind, n] of [['sweeper', 6], ['crusher', 2], ['magnet', 2]]) for (let i = 0; i < n; i++) { const b = build(kind); all.push(b); scene.add(b.root, ...b.marks); b.hide(); }
+  return { all, of: key => using.get(key),
+    warm(on) { for (const b of all) { b.root.visible = on; b.marks.forEach(m => { m.visible = on; }); } },
+    update(enemies, dt, t) { const keep = new Set(); for (const e of enemies) { keep.add(e); let b = using.get(e); if (!b) { b = all.find(q => q.kind === e.kind && ![...using.values()].includes(q)); if (!b) continue; using.set(e, b); b.start(e); } b.update(e, dt, t); } for (const [e, b] of using) if (!keep.has(e)) { b.hide(); using.delete(e); } } };
+}

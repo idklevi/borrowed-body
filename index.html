@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Borrowed Body</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--ink:#f0ede1;--teal:#7fe0d0;--gold:#ffd88a;--red:#ff7d62;--back:rgba(14,19,24,.78)}
+  html,body{margin:0;height:100%;background:#07090c;overflow:hidden;color:var(--ink);font:16px/1.5 ui-monospace,Menlo,Consolas,monospace}
+  canvas{display:block} .off{opacity:0!important;pointer-events:none!important}
+  #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
+  #body{position:absolute;left:20px;top:18px;padding:12px 14px;background:var(--back);border-radius:6px}
+  #health{width:220px;height:10px;background:#2b343c;border-radius:2px;overflow:hidden} #hp{height:100%;background:var(--ink);transition:width .15s} #hp.low{background:var(--red)}
+  #cells{display:flex;gap:4px;margin:10px 0 6px} #cells i{width:18px;height:18px;border-radius:2px;background:#2b343c;box-sizing:border-box} #cells i.on{background:var(--teal)} #cells i.step{margin-left:8px}
+  #shape{font-weight:bold;letter-spacing:2px;color:var(--teal);transform-origin:left;display:inline-block}
+  #goal{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 12px #000;padding:0 270px}
+  #task{position:absolute;left:50%;top:56px;width:280px;margin-left:-140px;text-align:center;transition:opacity .3s} #task div{height:8px;background:#2b343c;border-radius:2px;overflow:hidden} #taskbar{display:block;height:100%;background:var(--gold)} #taskname{font-size:14px;text-shadow:0 0 6px #000}
+  #low{position:absolute;left:0;right:0;bottom:34px;display:grid;justify-items:center;gap:10px;text-align:center;padding:0 24px}
+  #hint:not(:empty),#line:not(:empty){background:var(--back);padding:7px 14px;border-radius:6px;max-width:680px} #hint{color:var(--ink)} #line{font-size:18px} #note{color:var(--gold);text-shadow:0 0 6px #000,0 0 10px #000}
+  #holdbar{width:180px;height:7px;background:#2b343c;border-radius:2px;overflow:hidden} #hold{display:block;height:100%;background:var(--teal)}
+  #over{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:34px;font-weight:bold;text-shadow:0 0 16px #000} #oversmall{position:absolute;left:0;right:0;top:44%;text-align:center;text-shadow:0 0 8px #000}
+  .page{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;transition:opacity .35s;overflow:auto}
+  #title{align-content:end;padding-bottom:7vh;background:linear-gradient(transparent 35%,rgba(7,9,12,.92) 82%)} #pause,#end{background:rgba(7,9,12,.84)}
+  h1{margin:0;font-size:clamp(34px,6vw,64px);line-height:1.05;letter-spacing:2px} h2{margin:0;font-size:30px} p{margin:0;max-width:600px} .soft{color:#b9bdb6}
+  button{font:inherit;font-weight:bold;color:#0b1416;background:var(--teal);border:0;border-radius:5px;padding:11px 24px;cursor:pointer} button.plain{background:#2f3a43;color:var(--ink)} button:hover{filter:brightness(1.12)} :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center} label{display:block;text-align:left;cursor:pointer} dl{display:grid;grid-template-columns:auto auto;gap:3px 18px;text-align:left;margin:0} dt{color:var(--teal);font-weight:bold} dd{margin:0}
+  textarea{width:min(640px,86vw);height:190px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:#141b21;border:1px solid #34414b;border-radius:5px;padding:10px;resize:none;box-sizing:border-box} ol{text-align:left;margin:0;padding-left:24px;max-width:600px}
+  #load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;text-align:center;white-space:pre-line;background:#07090c;color:var(--teal);transition:opacity .6s} #load.done{opacity:0;pointer-events:none} a{color:inherit}
+  @media (max-width:900px){#goal{top:118px;padding:0 20px} #task{top:178px}}
+</style>
+<div id="load" role="status">Casting the type</div>
+<div id="hud" class="off">
+  <div id="body"><div id="health" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><div id="hp"></div></div><div id="cells" role="img"></div><span id="shape"></span></div>
+  <div id="goal" role="status"></div>
+  <div id="task" class="off"><span id="taskname"></span><div><i id="taskbar"></i></div></div>
+  <div id="over"></div><div id="oversmall"></div>
+  <div id="low"><div id="note" role="status"></div><div id="line" aria-live="polite"></div><div id="hint"></div><div id="holdbar" class="off"><i id="hold"></i></div></div>
+</div>
+<div id="title" class="page"><h1>BORROWED BODY</h1><p>Your body is made of loose type. Grow to break things. Shed pieces to slip through, to hit, or to help.</p><button id="go">Play</button><p class="soft">Keyboard and mouse. A short test level. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div>
+<div id="pause" class="page off" inert><h2>Paused</h2>
+  <dl><dt>WASD or arrows</dt><dd>Move</dd><dt>Click or J</dt><dd>Strike</dd><dt>Space, Shift, right-click</dt><dd>Dash</dd><dt>Q</dt><dd>Throw off a piece. Hold for more</dd><dt>R</dt><dd>Call your pieces back</dd><dt>Hold E</dt><dd>Lend or give</dd></dl>
+  <div><label><input type="checkbox" id="gentle"> Gentle mode: hits hurt half as much</label><label><input type="checkbox" id="shake"> Screen shake</label><label><input type="checkbox" id="sound"> Sound</label></div>
+  <div class="row"><button id="resume">Resume</button><button id="room" class="plain">Restart this room</button><button id="all" class="plain">Start over</button></div></div>
+<div id="end" class="page off" inert><h2 id="endtitle"></h2><p id="endtext"></p><p id="score" class="soft"></p>
+  <ol><li>What made you change your body?</li><li>What would you do differently?</li></ol>
+  <textarea id="notes" readonly aria-label="Play notes"></textarea><p class="soft">These notes stay on this computer. Nothing is sent.</p>
+  <div class="row"><button id="more">Play again</button><button id="copy" class="plain">Copy play notes</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<script type="module" src="./src/main.js" onerror="document.getElementById('load').textContent='The game could not load. Check your connection and reload the page.'"></script>
+</html>
