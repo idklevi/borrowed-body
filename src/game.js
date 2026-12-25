@@ -290,7 +290,7 @@ export class Game {
         if (e.state === 'charge') { if (e.at !== 'you' && mark && !e.landed && flat(e.pos, mark) < e.radius + (mark.r ?? .8)) { e.landed = true; mark.hit?.(e, KINDS.blocker.damage); e.crash(); this.say('crash', { at: { ...e.pos } }); } else if (!e.landed && !this.dead && inArc(e.pos, e.yaw, p, e.radius + this.form.radius + .3, 1.1)) { if (this.hurt(KINDS.blocker.damage, e.pos)) e.landed = true; } }
       } else {
         if (e.kind === 'collector' && this.collect(e, dt, collide)) { e.moved += (flat(was, e.pos) / dt - e.moved) * (1 - Math.exp(-10 * dt)); continue; }
-        const tray = e.wants === 'tray' && lent.reduce((a, b) => !a || flat(b, e.pos) < flat(a, e.pos) ? b : a, null), mark = !tray && this.marks[e.wants] && !this.marks[e.wants].off ? this.marks[e.wants] : null, tries = !!(tray ?? mark) && flat(e.pos, p) > 1.8, target = tries ? tray ?? mark : p, state = e.state;
+        const tray = e.wants === 'tray' ? lent.reduce((a, b) => !a || flat(b, e.pos) < flat(a, e.pos) ? b : a, null) : null, mark = !tray && this.marks[e.wants] && !this.marks[e.wants].off ? this.marks[e.wants] : null, tries = !!(tray ?? mark) && flat(e.pos, p) > 1.8, target = tries ? tray ?? mark : p, state = e.state;
         const free = busy < crowd || state !== 'chase', ev = e.update(dt, target, { targetAlive: !this.dead || tries, mayAttack: free, collide, obstacles: mark ? this.around.filter(o => flat(o, mark) > .6) : this.around });
         if (state !== 'windup' && e.state === 'windup') { busy++; e.at = tries ? tray?.id ?? 'mark' : 'you'; this.say('warn', { at: { ...e.pos }, kind: e.kind }); }
         if (state === 'windup' && e.state === 'strike') this.say('strike', { at: { ...e.pos }, kind: e.kind });

@@ -47,7 +47,7 @@ function steer(g, input, to) {
 function sorters(g, input, _, { loose, foe, need, bin }) {
   const p = g.p, c = g.captive, go = to => steer(g, input, to), thief = g.alive.find(e => e.kind === 'collector'), hit = e => { if (flat(e.pos, p) > g.form.reach + e.radius - .35) go(e.pos); else { p.yaw = Math.atan2(e.pos.x - p.x, e.pos.z - p.z); input.attack = Math.round(g.t * 60) % 6 === 0; } };
   if (bin && g.room === 5 && !g.ledger.sources.RC01) { const inside = p.z > NOOK.z0 - .1 && p.x > 5.4; if (!inside && p.form !== 'light') { if (flat(p, { x: NOOK.x, z: -64 }) > .4) go({ x: NOOK.x, z: -64 }); else input.shed = true; } else if (!inside && Math.abs(p.x - NOOK.x) > .05) { const q = { x: NOOK.x, z: -63.4 }; if (flat(p, q) > .4) go(q); else { input.x = Math.sign(q.x - p.x) * .2; } } else if (flat(p, SPOTS.bin) > 1.3) { input.x = 0; input.z = 1; } else input.act = true; return; }
-  if (g.room === 5 && p.z > NOOK.z0 - .4 && p.x > 5.4) { if (Math.abs(p.x - NOOK.x) > .05) input.x = Math.sign(NOOK.x - p.x) * .3; input.z = -1; return; }
+  if (g.room === 5 && p.z > NOOK.z0 - .4 && p.x > 5.4) { input.call = false; if (p.form !== 'light') input.shed = true; if (Math.abs(p.x - NOOK.x) > .05) input.x = Math.sign(NOOK.x - p.x) * .3; input.z = -1; return; }
   if (thief && c && !c.open && c.grab < 1) return hit(thief); if (loose) return go(loose);
   if (c && !c.open && c.up === 0) { if (flat(p, c.at) > 1.9) go(c.at); else input.act = true; return; }
   if (need && g.ledger.spare) { if (flat(p, need) > 1.5) go(need); else input.act = true; return; }
