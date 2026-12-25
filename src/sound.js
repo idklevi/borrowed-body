@@ -1,4 +1,4 @@
-// All sounds are made here in code: no audio files. The theme is paper and typewriters.
+// All effects and ambience are made here in code. The only audio files are the music in audio/. The theme is paper and typewriters.
 // Each one is rendered once at load into a few variants, levelled, then played as a buffer.
 
 const RATE = 44100;
@@ -49,6 +49,10 @@ export function key(k, t, gain = 1, pitch = rand(.8, 1.25)) {
 }
 export function keys(k, from, span, n, gain, bias = 1.8) {        // bias > 1 packs them toward the start
   for (let i = 0; i < n; i++) { const u = Math.random() ** bias; key(k, from + u * span, gain * rand(.35, 1) * (1 - u * .7)); }
+}
+/** Something heavy seating in steel. */
+export function clunk(k, t, gain = 1) {
+  tone(k, t, .26, { freq: 128, to: 46, gain: gain * 1.2 }); noise(k, t, .11, { type: 'lowpass', freq: 1500, to: 300, gain: gain * .8 }); key(k, t + .004, gain * .6, .55);
 }
 
 // ───────── the sounds ─────────
@@ -113,6 +117,32 @@ export const SOUNDS = {
     tone(k, 0, .30, { freq: rand(75, 90), to: 32, gain: 1.4 }); noise(k, 0, .16, { type: 'lowpass', freq: 900, to: 200, gain: .7 }); key(k, .01, .4, .5); } },
   stepBlot:  { gap: .055, dur: .24, level: .050, variants: 5, make: k => {                    // heavier and wet
     tone(k, 0, .10, { freq: rand(85, 100), to: 48, gain: 1.1 }); noise(k, .01, .10, { freq: 420, to: rand(900, 1300), q: 4, gain: .8, attack: .03 }); } },
+  // Machinery and choices, for the later chapters.
+  gate:      { gap: .1, dur: 1.2, level: .15, variants: 2, room: .3, make: k => {                      // a latch slides, the door travels, a last clunk
+    key(k, 0, .7, .7); noise(k, .06, 1.1, { freq: 420, to: 760, q: 1.2, gain: 1.9, attack: .3 }); for (let i = 0; i < 9; i++) key(k, .1 + i * .075, .75, .6);
+    clunk(k, .84, 1.2); } },
+  alarm:     { gap: .3, dur: .50, level: .11, variants: 2, room: .2, make: k => {                       // two dry ticks, low enough not to pierce
+    for (const at of [0, .19]) { key(k, at, 1, .9); tone(k, at, .13, { type: 'triangle', freq: 740, to: 700, gain: .9, attack: .002 }); tone(k, at, .09, { freq: 1480, gain: .2 }); } } },
+  repair:    { dur: .85, level: .12, variants: 2, room: .25, make: k => {                               // two parts seat, then the steel rings
+    key(k, 0, .8, .8); key(k, .13, 1.1, .95); tone(k, .13, .10, { freq: 210, to: 120, gain: .8 });
+    for (const [r, g] of [[1, .34], [1.5, .2], [2.76, .07]]) tone(k, .15, .62 / Math.sqrt(r), { freq: 587 * r, gain: g }); } },
+  moduleStop: { dur: 1.9, level: .20, variants: 1, room: .35, make: k => {                              // disengages, then a ratchet that slows
+    clunk(k, 0, 1.5); tone(k, .04, 1.2, { type: 'sawtooth', freq: 88, to: 30, gain: .5, attack: .03, lowpass: 420 });
+    for (let i = 0, at = .16, gap = .05; i < 13; i++, at += gap, gap *= 1.17) key(k, at, 1.5 * (1 - i / 16), .72); } },
+  shutdown:  { dur: 5, level: .17, variants: 1, room: .5, make: k => {                                  // the great press runs down
+    for (const [f, g] of [[73, .7], [74.1, .5], [147, .22]]) tone(k, 0, 4.6, { type: 'sawtooth', freq: f, to: f * .3, gain: g, attack: .5, lowpass: 520 });
+    noise(k, 0, 4.6, { type: 'lowpass', freq: 1500, to: 120, gain: .7, attack: .1 }); for (let i = 0, at = .1, gap = .1; at < 3.6; i++, at += gap, gap *= 1.14) key(k, at, 1.1 * (1 - at / 4.6), .6); clunk(k, 3.95, .75); } },
+  stamp:     { dur: .75, level: .22, variants: 2, room: .35, make: k => {                               // one letter, pressed for good
+    noise(k, 0, .07, { freq: 1100, to: 600, q: 1, gain: .35, attack: .05 }); clunk(k, .07, 1.5); key(k, .075, .9, .6); key(k, .34, .3, 1.2); } },
+  reserve:   { dur: 1.15, level: .16, variants: 1, room: .3, make: k => {                               // a heavy handle locks
+    noise(k, 0, .38, { freq: 300, to: 620, q: 2.4, gain: 1.8, attack: .28 }); for (let i = 0; i < 4; i++) key(k, .07 + i * .075, .9, .6); clunk(k, .40, 1.3); key(k, .62, .6, .85); tone(k, .62, .42, { freq: 392, gain: .22 }); } },
+  tap:       { gap: .04, dur: .09, level: .022, variants: 3, make: k => { noise(k, 0, .03, { freq: rand(900, 1100), q: 3, gain: .9, attack: .001 }); tone(k, 0, .04, { freq: 320, to: 240, gain: .4 }); } },
+  clack:     { gap: .05, dur: .22, level: .085, variants: 4, make: k => { key(k, 0, 1, rand(.6, .75)); key(k, rand(.035, .055), .6, rand(.8, .95)); tone(k, 0, .11, { freq: 190, to: 95, gain: .7 }); } },
+  winch:     { gap: .2, dur: 1.3, level: .10, variants: 2, room: .2, make: k => {                       // pawl over ratchet under load
+    tone(k, 0, 1.2, { type: 'sawtooth', freq: 62, to: 78, gain: .45, attack: .14, lowpass: 480 }); noise(k, 0, 1.2, { freq: 520, to: 700, q: 3, gain: .35, attack: .2 }); for (let i = 0; i < 12; i++) key(k, .04 + i * .095 + rand(0, .008), .5, .68); } },
+  powerup:   { dur: 1.7, level: .13, variants: 1, room: .35, make: k => {                               // a switch, then a motor finding its speed
+    clunk(k, 0, .8); for (const [f, g] of [[42, .7], [42.7, .5], [84, .25]]) tone(k, .08, 1.5, { type: 'sawtooth', freq: f, to: f * 2.6, gain: g, attack: 1.0, lowpass: 700 });
+    noise(k, .1, 1.4, { freq: 260, to: 1300, q: 1.6, gain: .45, attack: 1.0 }); for (let i = 0, at = .2, gap = .2; i < 11; i++, at += gap, gap *= .86) key(k, at, .3, .8); } },
 };
 
 /** Render one variant, trim its loudest 50 ms to `level`, and keep peaks under full scale. */
@@ -133,14 +163,43 @@ export async function render({ dur, level, room = .12, make }) {
   return buffer;
 }
 
-/** The factory breathing: noise under two slow, unrelated swells, so it never seems to repeat. */
-function wind(ctx, out) {
-  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  s.buffer = noiseBuffer(ctx); s.loop = true; s.playbackRate.value = .7; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .6; g.gain.value = .022;
-  for (const [rate, target, depth] of [[.071, g.gain, .012], [.113, g.gain, .007], [.053, f.frequency, 260]]) {
-    const o = ctx.createOscillator(), d = ctx.createGain(); o.frequency.value = rate; d.gain.value = depth; o.connect(d).connect(target); o.start();
+// ───────── ambience ─────────
+// Each place is a 16-second stereo loop. Every part repeats exactly within the loop, and the second of two passes is kept,
+// so the end runs into the beginning with nothing to hide. Rendered the first time it is needed.
+// air: [filter Hz, Q, gain, swells per loop]. hum: [Hz, gain]. every: about how many seconds between small noises.
+export const AIR_TIME = 16;
+const TICK = (k, t, g) => key(k, t, g, rand(.5, .9)), DOUBLE = (k, t, g) => { key(k, t, g, .6); key(k, t + .06, g * .6, .8); }, ROLL = (k, t, g) => { for (let i = 0; i < 5; i++) key(k, t + i * .07, g * (1 - i * .15), .55 + i * .04); };
+const KNOCK = (k, t, g) => { tone(k, t, .18, { freq: rand(150, 220), to: 90, gain: g }); key(k, t, g * .5, .55); }, CREAK = (k, t, g) => noise(k, t, .7, { freq: rand(240, 330), to: rand(380, 460), q: 9, gain: g, attack: .3 });
+export const AIRS = {
+  AM01: { level: .013, air: [[190, .6, 1, 2], [620, .6, .5, 3]], hum: [[46, .10], [92, .04]], every: 2.7, make: TICK, loud: .10 },     // the reject bin
+  AM02: { level: .016, air: [[240, .7, 1, 4], [900, 1.2, .3, 16]], hum: [[55, .16], [110, .07], [165, .03]], every: 1, steady: true, make: DOUBLE, loud: .11 },   // the belt: rollers, regular
+  AM03: { level: .010, air: [[420, .5, 1, 2]], hum: [[62, .05]], every: 1.9, make: ROLL, loud: .07 },                                   // type drawers
+  AM04: { level: .012, air: [[300, .5, 1, 1], [800, .5, .4, 3]], hum: [[50, .07], [75, .04]] },                                         // fans and ducts
+  AM05: { level: .015, air: [[180, .8, .8, 2]], hum: [[50, .16], [100, .15], [150, .06], [200, .05]], beat: .125, every: 3.1, make: CREAK, loud: .25 },   // the magnet's coil
+  AM06: { level: .011, air: [[350, .5, 1, 2]], hum: [[65, .05]], every: 1.4, make: KNOCK, loud: .16 },                                  // workers' homes
+  AM07: { level: .012, air: [[280, .6, 1, 2]], hum: [[60, .10], [120, .05]], every: 1.15, make: KNOCK, loud: .20 },                     // the workshop
+  AM08: { level: .016, air: [[320, .5, 1, 3], [560, .8, .7, 2], [140, .7, .8, 1]], hum: [[41, .05]], every: 5, make: CREAK, loud: .18 },   // wind through the dock
+  AM09: { level: .019, air: [[110, .8, 1.2, 2], [260, .6, .5, 1]], hum: [[36, .22], [72, .16], [108, .06]], beat: .0625, every: 4, steady: true, make: (k, t, g) => tone(k, t, .9, { freq: 58, to: 34, gain: g, attack: .12 }), loud: .5 },   // the press
+  AM10: { level: .010, air: [[480, .4, 1, 2], [900, .5, .35, 3]], every: 4.6, make: KNOCK, loud: .09 },                                 // morning air
+};
+export async function renderAir({ level, air, hum = [], beat = 0, every, steady, make, loud }) {
+  const n = AIR_TIME * RATE, ctx = new OfflineAudioContext(2, n * 2, RATE), out = ctx.createGain(); out.connect(ctx.destination);
+  const wave = (target, turns, depth) => { const o = ctx.createOscillator(), d = ctx.createGain(); o.frequency.value = turns / AIR_TIME; d.gain.value = depth; o.connect(d).connect(target); o.start(); };
+  for (const [freq, q, gain, turns] of air) {
+    const b = ctx.createBuffer(2, n, RATE), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); for (let c = 0; c < 2; c++) { const x = b.getChannelData(c); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; }
+    s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain * .3; wave(g.gain, turns, gain * .11); wave(f.frequency, turns + 1, freq * .22); s.connect(f).connect(g).connect(out); s.start();
   }
-  s.connect(f).connect(g).connect(out); s.start();
+  for (const [freq, gain] of hum) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = Math.round(freq * AIR_TIME) / AIR_TIME; g.gain.value = gain; if (beat) wave(g.gain, Math.round(beat * AIR_TIME), gain * .5); o.connect(g).connect(out); o.start(); }
+  if (every) {
+    const far = ctx.createBiquadFilter(), sides = [-.6, .2, .65].map(v => { const p = ctx.createStereoPanner(); p.pan.value = v; p.connect(far); return p; }); far.connect(out); far.type = 'lowpass'; far.frequency.value = 1700;   // across the room, so nothing sounds like a cue
+    const count = Math.round(AIR_TIME / every), takes = [];
+    for (let i = 0; i < 4; i++) { const c = new OfflineAudioContext(1, Math.round(1.2 * RATE), RATE); make({ ctx: c, out: c.destination, noise: noiseBuffer(c) }, .01, 1); takes.push(await c.startRendering()); }
+    for (let i = 0; i < count; i++) { const at = (i + (steady ? 0 : rand(.1, .8))) * AIR_TIME / count, g = loud * (steady ? 1 : rand(.4, 1)), take = takes[Math.floor(Math.random() * 4)], side = sides[Math.floor(Math.random() * 3)]; for (const turn of [0, AIR_TIME]) { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = take; v.gain.value = g; s.connect(v).connect(side); s.start(at + turn); } }
+  }
+  const both = await ctx.startRendering(), loop = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: RATE }); let sum = 0, peak = 0;
+  for (let c = 0; c < 2; c++) { const x = both.getChannelData(c).subarray(n); for (let i = 0; i < n; i++) { sum += x[i] * x[i]; peak = Math.max(peak, Math.abs(x[i])); } }
+  const k = Math.min(level / Math.sqrt(sum / n / 2), .25 / peak); for (let c = 0; c < 2; c++) loop.copyToChannel(both.getChannelData(c).subarray(n).map(v => v * k), c);
+  return loop;
 }
 
 export async function loadSound(list = SOUNDS) {
@@ -160,7 +219,7 @@ export async function loadSound(list = SOUNDS) {
       if (!ctx) {
         ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
         const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .12;
-        master.connect(limit).connect(ctx.destination); for (const k in levels) { buses[k] = ctx.createGain(); buses[k].gain.value = levels[k]; buses[k].connect(master); } wind(ctx, buses.air);
+        master.connect(limit).connect(ctx.destination); for (const k in levels) { buses[k] = ctx.createGain(); buses[k].gain.value = levels[k]; buses[k].connect(master); }
       }
       if (ctx.state !== 'running' && !document.hidden) ctx.resume();
     },
