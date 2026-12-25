@@ -5,6 +5,7 @@ import { SCENES } from './campaign.js';
 
 // loop: seconds to jump between, or null to play once and end. trim: volume against the other tracks.
 export const TRACKS = {
+  fairytale:   { file: 'fairytale.m4a', loop: [0, 96] },
   brittle:     { file: 'brittle.m4a', loop: [2, 89.272744] },
   wholesome:   { file: 'wholesome.m4a', loop: [2, 91.999819] },
   musicbox:    { file: 'musicbox.m4a', loop: [2, 71.066576], trim: .9 },
@@ -23,12 +24,13 @@ export const TRACKS = {
 };
 /** Which recording each cue in the design document uses. Two cues on one recording run on without a break. */
 export const CUES = {
+  M00: 'fairytale',                                         // the title theme. It is not in the design document
   M01: 'brittle', M02: 'wholesome', M03: 'musicbox', M04: 'ethernight', M05: 'midnight', M06: 'damamay', M07: 'disorder', M08: 'anguish', M09: 'allada', M10: 'bliss',
   M11: 'disorder', M12: 'cleansoul', M13: 'order', M14: 'impression', M15: 'cleansoul', M16A: 'morning', M16B: 'leaving', M16C: 'bliss', M17: 'brittle',
 };
 const WAIT = { M15: 1.6 };                                  // the machine stops, and nothing plays for a moment
 const HOME = { 1: 'AM02', 2: 'AM03', 3: 'AM05', 4: 'AM06', 5: 'AM07', 6: 'AM08', 7: 'AM04', 8: 'AM09' };
-const PLACE = { M01: 'AM01', M15: 'AM04', M16A: 'AM10', M16B: 'AM08', M16C: 'AM10', M17: 'AM10' };
+const PLACE = { M00: 'AM01', M01: 'AM01', M15: 'AM04', M16A: 'AM10', M16B: 'AM08', M16C: 'AM10', M17: 'AM10' };
 
 // ───────── pure helpers (unit tested) ─────────
 export const FADE = 1.2, LINGER = 2.5;
@@ -37,9 +39,11 @@ export const airOf = now => now.air ?? PLACE[now.cue] ?? HOME[now.chapter] ?? nu
 /** How loud music and ambience should be, 0 to 1. */
 export function mixOf({ mode, talk, fight }) {
   if (mode === 'pause') return { music: .3, air: .35 };
-  if (mode === 'title') return { music: .6, air: .6 };
+  if (mode === 'title') return { music: 1, air: .5 };
   return { music: (fight ? 1 : .8) * (talk ? .6 : 1), air: talk ? .75 : 1 };
 }
+/** How much of the top end to let through, in Hz. A pause or a defeat sounds like the next room, and a fight opens it right up. */
+export const brightness = ({ mode, low, fight }) => mode === 'pause' || low ? 650 : fight || mode !== 'play' ? 19000 : 7500;
 /** Tracks worth fetching early: the rest of this chapter, then the opening of the next, or the endings after the last. */
 export const soon = chapter => {
   const cues = [...SCENES.filter(s => s.chapter === chapter), ...SCENES.filter(s => s.chapter === chapter + 1).slice(0, 1)].map(s => s.music); if (chapter === 8) cues.push('M16A', 'M16B', 'M16C', 'M17');
@@ -95,6 +99,7 @@ export function makeMusic(sound) {
       const ctx = sound.ctx, name = CUES[now.cue] ?? null; calm = now.fight ? 0 : calm + dt;
       if (!ctx) { if (name) early([name]); return; } if (ctx.state !== 'running') return;
       const mix = mixOf({ ...now, fight: calm < LINGER }), place = airOf(now);
+      sound.tone?.(brightness({ ...now, fight: calm < LINGER }));
       music.update(ctx, sound.bus('music'), name, mix.music * (TRACKS[name]?.trim ?? 1), WAIT[now.cue]); air.update(ctx, sound.bus('air'), AIRS[place] ? place : null, mix.air);
       if (music.playing === name) early(soon(now.chapter));
     },

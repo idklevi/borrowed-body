@@ -9,6 +9,7 @@
 All music is by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under Creative Commons: By Attribution 4.0 (<https://creativecommons.org/licenses/by/4.0/>). Fetched 25 December 2026. Changes: cut to shorter loops or excerpts, ends blended, loudness and in most cases bass or treble adjusted, converted to AAC.
 
 - [Brittle Rille](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200047): `brittle.m4a`
+- [Fairytale Waltz](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100232): `fairytale.m4a`, the title theme
 - [Wholesome](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900022): `wholesome.m4a`
 - [Industrial Music Box](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100812): `musicbox.m4a`
 - [Ethernight Club](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100002): `ethernight.m4a`

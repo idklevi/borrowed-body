@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync, readdirSync } from 'node:fs';
-import { TRACKS, CUES, FADE, airOf, mixOf, soon, makeLane, makeMusic } from '../src/music.js';
+import { TRACKS, CUES, FADE, airOf, brightness, mixOf, soon, makeLane, makeMusic } from '../src/music.js';
 import { AIRS, SOUNDS } from '../src/sound.js';
 import { SCENES } from '../src/campaign.js';
 
@@ -15,7 +15,7 @@ function fakeContext() {
 const settle = () => new Promise(r => setTimeout(r, 0)), song = async id => ({ buffer: { id }, loop: [2, 92] });
 
 test('every cue in the design document has a recording, and every recording is on disk', () => {
-  for (const id of [...Array.from({ length: 15 }, (_, i) => `M${String(i + 1).padStart(2, '0')}`), 'M16A', 'M16B', 'M16C', 'M17']) assert.ok(TRACKS[CUES[id]], id);
+  for (const id of ['M00', ...Array.from({ length: 15 }, (_, i) => `M${String(i + 1).padStart(2, '0')}`), 'M16A', 'M16B', 'M16C', 'M17']) assert.ok(TRACKS[CUES[id]], id);
   for (const s of SCENES) assert.ok(CUES[s.music], `${s.id} asks for ${s.music}`);
   const files = readdirSync(new URL('../audio/', import.meta.url)).filter(f => f.endsWith('.m4a')); let total = 0;
   for (const f of files) total += statSync(new URL(`../audio/${f}`, import.meta.url)).size;
@@ -27,10 +27,14 @@ test('ambience follows the chapter, the scene, and then the chapter author', () 
   assert.equal(airOf({ cue: 'M01', air: null, chapter: 1 }), 'AM01'); assert.equal(airOf({ cue: 'M01', air: 'AM05', chapter: 1 }), 'AM05');
   for (let i = 1; i <= 10; i++) assert.ok(AIRS[`AM${String(i).padStart(2, '0')}`]);
 });
-test('music gives way to talk, lifts a little in a fight, and is quieter on pause and title', () => {
+test('music gives way to talk, lifts a little in a fight, and is quieter on pause', () => {
   const at = o => mixOf({ mode: 'play', talk: false, fight: false, ...o }).music;
-  assert.ok(at({ talk: true }) < at({})); assert.ok(at({ fight: true }) > at({}) && at({ fight: true }) < at({}) * 1.4); assert.ok(at({ mode: 'pause' }) < at({ mode: 'title' }) && at({ mode: 'title' }) < at({}));
+  assert.ok(at({ talk: true }) < at({})); assert.ok(at({ fight: true }) > at({}) && at({ fight: true }) < at({}) * 1.4); assert.ok(at({ mode: 'pause' }) < at({}) && at({}) <= at({ mode: 'title' }), 'the title theme plays at full level');
   for (const talk of [true, false]) for (const fight of [true, false]) assert.ok(at({ talk, fight }) <= 1);
+});
+test('music is dulled on pause and in defeat, and opens up in a fight', () => {
+  const at = o => brightness({ mode: 'play', low: false, fight: false, ...o });
+  assert.ok(at({ mode: 'pause' }) < 1000 && at({ low: true, fight: true }) < 1000); assert.ok(at({ fight: true }) > at({}) && at({}) > 5000); assert.equal(at({ mode: 'title' }), at({ fight: true }));
 });
 test('fetches ahead for the rest of the chapter and the start of the next', () => {
   for (let c = 1; c < 8; c++) assert.ok(soon(c).includes(CUES[SCENES.find(s => s.chapter === c + 1).music])); assert.ok(soon(8).length);

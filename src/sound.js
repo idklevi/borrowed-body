@@ -205,7 +205,7 @@ export async function renderAir({ level, air, hum = [], beat = 0, every, steady,
 export async function loadSound(list = SOUNDS) {
   const bank = {}, last = {}, lastTime = {}, ear = { x: 0, z: 0 };
   await Promise.all(Object.entries(list).map(async ([name, s]) => { bank[name] = await Promise.all(Array.from({ length: s.variants }, () => render(s))); }));
-  let ctx = null, master = null, muted = false; const buses = {}, levels = { effects: 1, music: .55, air: .5 };
+  let ctx = null, master = null, dull = null, bright = 19000, muted = false; const buses = {}, levels = { effects: 1, music: .55, air: .5 };
   try { muted = localStorage.getItem('muted') === '1'; } catch { /* storage blocked: start with sound on */ }
 
   return {
@@ -214,12 +214,15 @@ export async function loadSound(list = SOUNDS) {
     get state() { return ctx?.state ?? 'locked'; },
     /** The audio context and the three volumes: effects, music, air. They are null until the first click or key. */
     get ctx() { return ctx; }, bus: k => buses[k] ?? null, level(k, v) { levels[k] = v; buses[k]?.gain.setTargetAtTime(v, ctx.currentTime, .05); },
+    /** Dull or brighten the music and ambience. Effects are left alone. */
+    tone(hz) { if (hz === bright) return; bright = hz; dull?.frequency.setTargetAtTime(hz, ctx.currentTime, .22); },
     /** Browsers only allow sound after a key press or click, so call this from those events. */
     unlock() {
       if (!ctx) {
         ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
         const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .12;
-        master.connect(limit).connect(ctx.destination); for (const k in levels) { buses[k] = ctx.createGain(); buses[k].gain.value = levels[k]; buses[k].connect(master); }
+        master.connect(limit).connect(ctx.destination); dull = ctx.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = bright; dull.Q.value = .4; dull.connect(master);
+        for (const k in levels) { buses[k] = ctx.createGain(); buses[k].gain.value = levels[k]; buses[k].connect(k === 'effects' ? master : dull); }
       }
       if (ctx.state !== 'running' && !document.hidden) ctx.resume();
     },

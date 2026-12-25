@@ -4,10 +4,11 @@ Nobody has listened to this mix yet. Tracks were chosen from the composer's own 
 
 ## Which recording plays where
 
-All 13 recordings are by Kevin MacLeod, so the game has one hand behind its sound. Files are in `audio/`: AAC, 44.1 kHz stereo, about 104 kbps, 19.7 MB in all.
+All 14 recordings are by Kevin MacLeod, so the game has one hand behind its sound. Files are in `audio/`: AAC, 44.1 kHz stereo, about 104 kbps, about 21 MB in all.
 
 | Cue | File | Recording | Cut from | Loop | Tone change | LUFS / peak dBFS |
 |---|---|---|---|---|---|---|
+| M00 (title) | `fairytale.m4a` | [Fairytale Waltz](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100232) | 3.0 s | 96 s, the whole piece and its closing silence | none | -20.0 / -4.6 |
 | M01, M17 | `brittle.m4a` | [Brittle Rille](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200047) | 2.3 s | 87.3 s, 128 beats | bass shelf -9 dB | -20.1 / -4.9 |
 | M02 | `wholesome.m4a` | [Wholesome](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900022) | 4.8 s | 90.0 s, 192 beats | none | -20.0 / -6.2 |
 | M03 | `musicbox.m4a` | [Industrial Music Box](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100812) | 6.6 s | 69.1 s, 160 beats | treble shelf -3 dB | -20.0 / -2.7 |
@@ -26,9 +27,11 @@ All 13 recordings are by Kevin MacLeod, so the game has one hand behind its soun
 
 `order` stops at -24 LUFS because its drum peaks reached the ceiling first. `trim` in `src/music.js` makes up most of the difference.
 
+M00 is not in the design document. It was added so the title has a theme of its own instead of Chapter 1's music.
+
 ## Licence
 
-Each track's own page says "Licensed under Creative Commons: By Attribution 4.0 License". All 13 pages were read on 25 December 2026, the day the files were fetched. The credit below has to ship with the game.
+Each track's own page says "Licensed under Creative Commons: By Attribution 4.0 License". All 14 pages were read on 25 December 2026, the day the files were fetched. The credit below has to ship with the game.
 
 SoundCloud and OpenGameArt tell AI agents in `robots.txt` to stay away from their track pages, so nothing came from either. FreePD has closed.
 
@@ -45,6 +48,6 @@ Music is fetched and decoded when it is first needed, and at most two decoded tr
 
 Loop points were found by comparing rhythm, harmony and tone between two places in the track. The last 2 seconds of each loop (4 for `anguish` and `cleansoul`) are already blended into its start, so the player only has to jump.
 
-Changes crossfade over about 1.2 seconds. A track that comes back carries on from where it stopped. Music drops to 60% during dialogue, rises from 80% to 100% in a fight and for 2.5 seconds after it, and sits at 60% on the title and 30% on pause. A missing file is silence.
+Changes crossfade over about 1.2 seconds. A track that comes back carries on from where it stopped. Music drops to 60% during dialogue, rises from 80% to 100% in a fight and for 2.5 seconds after it, plays at full level on the title, and sits at 30% on pause. A low-pass filter on music and ambience follows the game: 7.5 kHz while exploring, open in a fight or on a menu, 650 Hz on pause or after a defeat. A missing file is silence.
 
 Ambience is made in code (`AIRS` in `src/sound.js`) as 16-second loops at about -34 to -40 dBFS before the volume setting.

@@ -20,9 +20,10 @@ Open http://localhost:8793. You need an internet connection, because Three.js lo
 | Q | Throw off a piece. Hold it to throw more |
 | R | Call your pieces back |
 | Hold E | Lend a piece to a tray, or use a lever, latch or switch |
-| Esc | Pause, restart the scene, gentle mode, screen shake, music and effects volume, picture detail |
+| M | Sound on or off |
+| Esc | Pause. From there: restart the scene, settings, how to play, title screen |
 
-The game saves in your browser at the start of each scene. The title screen can also start any chapter from 2 to 8.
+The game saves in your browser at the start of each scene. The title screen can also start any chapter. Doing that replaces your save.
 
 ## Develop
 
@@ -45,6 +46,7 @@ npm test
 | `src/creature.js`, `src/robots.js`, `src/arena.js` | Loose, Pip, the machines, and the factory |
 | `src/glyph.js`, `src/fx.js`, `src/post.js` | Drawing everything with letters |
 | `src/music.js`, `src/sound.js`, `audio/` | Music, ambience and sound effects |
+| `src/boot.js`, `src/loading.js`, `src/menus.js` | The loading screen and wordmark, the title and pause menus, settings and chapter names |
 | `src/main.js`, `index.html`, `src/notes.js` | Controls, camera, screen text and play notes |
 | `test/bot.js` | A scripted player that finishes each chapter by several routes |
 
