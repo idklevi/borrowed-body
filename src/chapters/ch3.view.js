@@ -130,6 +130,7 @@ export default {
         wide = damp(wide, r > 1 || T.gate ? 1 : 0, 1.5, dt); leaves.forEach((m, i) => { m.position.x = (i ? 1 : -1) * wide * 4.8; });
         // Behind the wall
         loads.forEach((m, i) => { m.position.x = (t * 1.6 + i * 8.4) % 42 - 21; }); const M = g.cast.Mara, down = !!T.kneel; tool.visible = !!M; if (M) { if (down) { tool.position.lerp(new THREE.Vector3(STAND.x + .9, STAND.y + .08, STAND.z + .5), 1 - Math.exp(-9 * dt)); tool.rotation.set(Math.PI / 2, 0, damp(tool.rotation.z, .6, 6, dt)); } else { tool.position.set(M.x + Math.sin(M.yaw) * .85, M.y + 1.0 + (T.meet ? 0 : Math.abs(Math.sin(t * 3)) * .3), M.z + Math.cos(M.yaw) * .85); tool.rotation.set(.5, M.yaw, T.meet ? .2 : Math.sin(t * 6) * .5); } }
+        if (g.done) { const off = Math.atan2(Math.sin(.35 - g.p.yaw), Math.cos(.35 - g.p.yaw)); g.p.yaw += off * (1 - Math.exp(-2.2 * dt)); }      // turn round slowly to face the others
         const past = r === 2 && g.p.z < -75.6; bulk.scale.y = damp(bulk.scale.y, past ? .16 : 1, past ? 5 : 3, dt); tint(arch, bright > .5 ? 0xffc070 : VIOLET); glow(arch, .8 + bright * 1.2); glow(port, .5 + bright * 1.2 + Math.sin(t * 2.2) * .1); warm.forEach((m, i) => glow(m, (i === 1 ? 1.6 + Math.sin(t * 9) * .25 + Math.sin(t * 23) * .15 : 1.1) * (.55 + bright * .6)));
       },
       shot(g) {

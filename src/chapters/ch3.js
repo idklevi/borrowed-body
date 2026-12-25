@@ -171,7 +171,7 @@ export default {
     }
   },
   near(g) { return g.room === 8 && rested(g) && !g.done && flat(g.p, SEAT) < 1.7 ? { id: 'sit', free: true, time: .7, at: SEAT, text: 'Hold E to sit down with everyone' } : null; },
-  use(g, id) { if (id !== 'sit' || g.done) return; g.party.forEach((f, i) => { f.y = 0; f.wave = false; f.calm = i > 0; f.goals = [[{ x: 1, z: -85.7 }], [{ x: -.5, z: -86.9 }], [{ x: 4.5, z: -86 }], [{ x: 3.9, z: -88.3 }]][i]; }); g.cast.Mara.pose = 'bow'; g.line('Mara', 'Take what you need. Leave enough to keep moving.'); g.ledger.leave(); g.p.yaw = .35; g.done = true; g.say('won', { wait: 8 }); },
+  use(g, id) { if (id !== 'sit' || g.done) return; g.party.forEach((f, i) => { f.y = 0; f.wave = false; f.calm = i > 0; f.goals = [[{ x: 1, z: -85.7 }], [{ x: -.5, z: -86.9 }], [{ x: 4.5, z: -86 }], [{ x: 3.9, z: -88.3 }]][i]; }); g.cast.Mara.pose = 'bow'; g.line('Mara', 'Take what you need. Leave enough to keep moving.'); g.ledger.leave(); g.done = true; g.say('won', { wait: 8 }); },
   goal(g) {
     const T = g.told, r = g.room - 6;
     if (r === 0) return T.dark ? 'Go through the gate' : T.fuse ? `Break the lock box by each coil: ${BOXES.filter(b => g.locks[b.id].broken).length} of 2` : T.crusher ? 'Break the Crusher' : T.magnet ? 'Break the Magnet' : 'Cross while the coil rests';
