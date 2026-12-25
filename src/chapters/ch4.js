@@ -5,7 +5,7 @@ import { block, clamp, flat, wall } from '../kit.js';
 export const HOME = { crank: { x: 8.8, z: 1.4 }, lift: { x0: 11, x1: 14.6, z0: -6.4, z1: -2.4 }, high: 3.4, bench: { x: -14.2, z: -.8 }, bin: { x: 4.4, z: -10.2 },
   lamps: [{ x: -6.8, z: 6.6, by: { x: -5.4, z: 6.2 } }, { x: -13.4, z: 3.6, by: { x: -12.2, z: 2.6 } }, { x: -.6, z: -9.4, by: { x: .8, z: -8.8 } }] };
 // S11. Two supports 8 apart, what the Collector wants, and the hatches the machines come out of
-export const LINE = { left: { x: -4, z: -31 }, right: { x: 4, z: -31 }, parts: { x: 0, z: -24.4 }, doors: { left: { x: -9, z: -38.4 }, right: { x: 9, z: -38.4 } }, y: 4.3, balcony: { x: 7, z: -43.6, y: 2.2 } };
+export const LINE = { left: { x: -4, z: -31 }, right: { x: 4, z: -31 }, parts: { x: 0, z: -24.4 }, doors: { left: { x: -9, z: -38.4 }, right: { x: 9, z: -38.4 } }, y: 5.9, balcony: { x: 7, z: -43.6, y: 2.2 } };
 export const HOLD = 66, FULL = 100, MEND = 35, SIDES = ['left', 'right'];
 /** When each machine comes, by seconds of work done on the jam. A heavy body brings the ones marked `big` as well. */
 export const WAVES = [
@@ -132,8 +132,8 @@ export default {
     const L = g.ledger, c = g.scene.caches, r = g.room % 3;
     if (r === 0) {
       g.slide = g.up = 0; g.lit = []; L.mint('S10_cache', c.S10_cache, { x: 5.8, z: -8.8 }); mara(g, { x: 1.8, z: 4.6 });
-      g.friends = { Tick: at('Tick', { x: -2, z: -1.1, yaw: -2.6, wave: true }), Nim: at('Nim', { x: -9, z: 3.4, yaw: .9 }), Dot: at('Dot', { x: HOME.bench.x - .3, z: HOME.bench.z + .1, y: .85, yaw: .3 }) };
-      g.actor('WorkerA', { x: 9.8, z: -5.4, speed: 1.8 }); g.actor('WorkerB', { x: 9.4, z: -3.6, speed: 1.8 }); g.actor('WorkerC', { x: HOME.bench.x + .1, z: HOME.bench.z - 1.1, look: 0, pose: 'work' });
+      g.friends = { Tick: at('Tick', { x: -2, z: -1.1, yaw: -2.6, wave: true }), Nim: at('Nim', { x: -9, z: 3.4, yaw: .9 }), Dot: at('Dot', { x: HOME.bench.x + .5, z: HOME.bench.z + .1, y: .85, yaw: .5 }) };
+      g.actor('WorkerA', { x: 9.8, z: -5.4, speed: 1.8 }); g.actor('WorkerB', { x: 9.4, z: -3.6, speed: 1.8 }); g.actor('WorkerC', { x: HOME.bench.x + 1.9, z: HOME.bench.z + .3, look: -1.7, pose: 'work' });
     }
     if (r === 1) {
       g.work = 0; g.wave = 0; g.coming = g.brace = null; g.sup = {}; for (const k of SIDES) { g.sup[k] = { hp: FULL, down: false, hit: -9 }; g.marks[k] = { ...LINE[k], r: 1.15, off: false, hit: e => hit(g, k, e) }; }
@@ -166,10 +166,10 @@ export default {
   },
   goal(g) {
     const r = g.room % 3;
-    if (r === 0) { const s = g.tray('S10_lift'); return !g.told.wound ? 'Wind the crank to bring the workers’ lift in' : !g.told.home ? (s.held ? 'Watch the lift go up' : g.up > 0 ? 'The lift stopped. Lend it a piece again' : g.ledger.spare ? 'Lend the workers’ lift 1 piece' : 'Pick up loose type by the scrap bin') : !g.told.mine ? 'Stand by the tray and press R to take your piece back' : g.told.alarm ? 'Follow Mara to the workers’ line' : 'Your piece is coming home'; }
-    if (r === 1) { if (g.captive.grab >= 1) return ''; if (g.told.clear) return g.told.exit ? 'Go on to the gallery' : g.story.line ? 'The line is running' : 'The machines are leaving'; if (!g.told.start) return 'Get to the two supports'; if (g.alive.some(e => e.latched)) return 'Hit the Collector before it takes the parts'; const d = SIDES.filter(k => g.sup[k].down); return d.length === 2 ? 'Get clear' : d.length ? `Hold the ${other(d[0])} support while they clear the jam` : 'Hold both supports while they clear the jam'; }
+    if (r === 0) { const s = g.tray('S10_lift'); return !g.told.wound ? 'Wind the crank to bring the workers’ lift in' : !g.told.home ? (s.held ? 'Watch the lift go up' : g.up > 0 ? 'Lend the lift a piece again' : g.ledger.spare ? 'Lend the workers’ lift 1 piece' : 'Pick up loose type by the scrap bin') : !g.told.mine ? 'Stand by the tray and press R to take your piece back' : g.told.alarm ? 'Follow Mara to the workers’ line' : 'Your piece is coming home'; }
+    if (r === 1) { if (g.captive.grab >= 1) return ''; if (g.told.clear) return g.told.exit ? 'Go on to the gallery' : g.story.line ? 'The line is running' : 'The machines are leaving'; if (!g.told.start) return 'Get to the two supports'; if (g.alive.some(e => e.latched)) return 'Hit the Collector'; const d = SIDES.filter(k => g.sup[k].down); return d.length === 2 ? 'Get clear' : d.length ? `Hold the ${other(d[0])} support` : 'Hold both supports'; }
     if (g.told.gate) return 'Go with Mara to find the repair kit and spare metal'; if (g.want === null) return 'Gauge is thinking it over'; const s = g.tray('S12_cart');
-    return s.held < s.need ? `Lend the test cart ${pieces(s.need - s.held)} to make it run` : g.want === 'L' ? 'Throw the switches: send the cart to the workers’ line' : 'Now send the cart to the homes';
+    return s.held < s.need ? `Lend the test cart ${pieces(s.need - s.held)} to make it run` : g.want === 'L' ? 'Switch the rails to send the cart to the workers’ line' : 'Now send one to the homes';
   },
   hint(g) {
     const r = g.room % 3, p = g.p;
