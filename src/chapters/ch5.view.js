@@ -10,9 +10,9 @@ const roll = (r, l, x, y, z, axis = 'x', n = 18) => { const g = new THREE.Cylind
 const gear = (r, w, x, y, z) => { const out = [roll(r, w, x, y, z, 'z', 28)], n = Math.round(r * 7); for (let i = 0; i < n; i++) out.push(box(-.13 * r, .13 * r, r - .05, r + .2 * r, -w / 2, w / 2).rotateZ(i / n * Math.PI * 2).translate(x, y, z)); return out; };
 const heap = (n, w, l, y, x = 0, z = 0) => Array.from({ length: n }, () => new THREE.BoxGeometry(.2, .2, .2).rotateY(rnd(0, 3)).rotateX(rnd(-.4, .4)).translate(x + rnd(-w, w), y + rnd(0, .2), z + rnd(-l, l)));
 
-/** Two rails on sleepers. */
-function track(add, rail) {
-  const iron = [], ties = []; for (const { a, b, l } of rail.legs) { const flatways = Math.abs(b.x - a.x) > Math.abs(b.z - a.z), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z); for (const s of [-.45, .45]) iron.push(flatways ? box(x0 - .45, x1 + .45, 0, .07, a.z + s - .05, a.z + s + .05) : box(a.x + s - .05, a.x + s + .05, 0, .07, z0 - .45, z1 + .45)); for (let k = .3; k < l; k += .8) ties.push(flatways ? box(x0 + k - .13, x0 + k + .13, 0, .03, a.z - .7, a.z + .7) : box(a.x - .7, a.x + .7, 0, .03, z0 + k - .13, z0 + k + .13)); }
+/** Two rails on sleepers, for every line at once. */
+function tracks(add, ...rails) {
+  const iron = [], ties = []; for (const { a, b, l } of rails.flatMap(r => r.legs)) { const flatways = Math.abs(b.x - a.x) > Math.abs(b.z - a.z), x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z); for (const s of [-.45, .45]) iron.push(flatways ? box(x0 - .45, x1 + .45, 0, .07, a.z + s - .05, a.z + s + .05) : box(a.x + s - .05, a.x + s + .05, 0, .07, z0 - .45, z1 + .45)); for (let k = .3; k < l; k += .8) ties.push(flatways ? box(x0 + k - .13, x0 + k + .13, 0, .03, a.z - .7, a.z + .7) : box(a.x - .7, a.x + .7, 0, .03, z0 + k - .13, z0 + k + .13)); }
   add(mesh(iron, { ramp: 'rim', color: 0xc4d2dc, density: 10, fill: 1, emissive: .25 }), mesh(ties, { ramp: 'wood', color: WOOD, density: 7, fill: .7 }));
 }
 /** A place to give a piece of yourself for good. Filled chevrons pointing down into a slot: nothing like the open ring of a tray. */
@@ -22,7 +22,7 @@ function store(add, S) {
 }
 
 export default {
-  floor: [0x94815f, 0x5f7386, 0x877a68], light: [0xffd9a0, 0xa9dff0, 0xffe0b0], air: [.015, .014, .015], sky: [[.80, .38, .15], [.36, .43, .52]], bridgeRoom: 9, wood: { wood: 0x6f5a48, front: 0xb99468, top: 0xefe4c8 },
+  floor: [0x94815f, 0x5f7386, 0xa8966f], light: [0xffd9a0, 0xa9dff0, 0xffe0b0], air: [.015, .014, .015], sky: [[.80, .38, .15], [.36, .43, .52]], bridgeRoom: 9, wood: { wood: 0x6f5a48, front: 0xb99468, top: 0xefe4c8 },
   arrows: [[6, -7], [6, -10.6], [6, -12.8], [4, -31], [4, -34.4], [4, -36.6], [0, -51], [0, -55], [0, -58], [0, -69.4], [0, -73]],
   lamps: [[0, -9.4, 9.4], [0, 4.6, 9.4], [0, 13.4, 7.4], [0, 13.4, -.4], [0, -15.4, .4], [0, -9.4, -7.4], [0, 2, -7.4], [1, 9.4, -14.6], [1, -3, -14.6], [1, -11.4, -14.6], [1, 11.4, -23], [1, 11.4, -31.4], [1, -3.6, -31.4], [1, -16.4, -23.6], [1, -16.4, -30.4], [2, -10.4, -38.6], [2, 10.4, -38.6], [2, -10.4, -48], [2, 15.4, -42.6], [2, 15.4, -48.4], [2, 4.4, -51.4], [2, -7.4, -60.6], [2, 7.4, -60.6], [2, -7.4, -69.4], [2, 7.4, -69.4]],
   glows: [[12.4, 1.9, 4.4], [HOPPER.x, 1.8, HOPPER.z], [13, 1.6, -19], [-14.6, 2, -27], [-3.2, 1.6, -23.4], [CAGE.x, 2.2, -45], [BIN.x, 1.8, BIN.z], [0, 2, -56], [0, 2.4, -66], [0, 2.4, -74]],
@@ -35,7 +35,7 @@ export default {
   decor({ add, by, props }) {
     const group = (...m) => { const g = add(new THREE.Group()); g.add(...m); return g; };
     // ───────── S13: the workshop ─────────
-    track(add, SPARE_RAIL);
+    tracks(add, SPARE_RAIL, KIT_RAIL);
     const wedges = WEDGES.map(w => { const g = group(mesh([box(-.6, .6, 0, 1.1, -.65, .65), box(-.35, .75, .9, 1.35, -.4, .5).rotateZ(.2)], { ramp: 'type', color: 0xb98f62, density: 3, fill: .5 }), mesh([box(-.5, .5, .3, .36, .66, .7).rotateZ(.5), box(-.4, .4, .5, .56, .66, .7).rotateZ(-.7), box(-.66, .66, 0, .1, -.7, .7)], { ramp: 'rim', color: RUST, density: 8, emissive: 1, fill: 1 })); g.position.set(w.x, 0, w.z); return g; });
     const skip = group(mesh([box(-.7, .7, .25, .95, -.5, .5), box(-.78, .78, .9, 1.0, -.58, .58)], { ramp: 'type', color: 0xb99a6a, density: 3, fill: .5 }), mesh([-.42, .42].flatMap(x => [-.5, .5].map(z => roll(.2, .12, x, .24, z, 'z'))), { color: IRON, density: 12 })), load = mesh(heap(26, .5, .32, 1), { ramp: 'type', color: 0xe6d6a0, density: 5, emissive: .4, fill: .6 }); skip.add(load);
     add(mesh([box(HOPPER.x - .8, HOPPER.x + .8, 0, .9, -4, -2), box(HOPPER.x - .95, HOPPER.x + .95, .9, 1.1, -4.15, -1.85)], { color: IRON, density: 7 })); const mouth = add(mesh([box(HOPPER.x - .6, HOPPER.x + .6, 1.1, 1.14, -3.7, -2.3), ...[-1, 1].map(s => box(HOPPER.x - .82, HOPPER.x - .78, .4, .5, -3 + s * .5 - .3, -3 + s * .5 + .3))], { ramp: 'rim', color: CYAN, density: 7, emissive: .6, fill: 1 }));
@@ -47,12 +47,11 @@ export default {
     const pips = Array.from({ length: 6 }, (_, i) => add(mesh([box(-8.2 + i * .92, -7.6 + i * .92, 1.0, 1.24, -8.4, -8.2)], { ramp: 'type', color: 0xe6d6a0, density: 6, emissive: .1, fill: 1 }))); add(mesh([...board, box(-8.4, -2.9, .92, 1.0, -8.42, -8.2)], { color: IRON, density: 8 }));
     // Composing sticks, a paper line and old presses, hung below and beside the decks where they never cover the fight
     const spin = [], wheel = (x, y, z, r, v, color = BRASS) => { const g = group(mesh([ring(r, r * .09, 0, 0, 0), roll(r * .16, .7, 0, 0, 0, 'z'), ...[0, 1, 2, 3].map(i => box(-r, r, -.09, .09, -.09, .09).rotateZ(i * Math.PI / 4))], { ramp: 'type', color, density: 4, fill: .5 })); g.position.set(x, y, z); spin.push([g, v]); };
-    { const press = [], plate = [], hot = [], sheets = []; for (const [x, z] of [[-6, -11], [-17.5, 7], [17.8, -6], [-19, -17], [18.5, -28], [-17.5, -40], [18.5, -56], [-14, -58]]) { press.push(box(x - 2, x - 1.5, -7, .4, z - 1.2, z + 1.2), box(x + 1.5, x + 2, -7, .4, z - 1.2, z + 1.2), box(x - 2.3, x + 2.3, -.2, .5, z - 1.3, z + 1.3), box(x - 2.2, x + 2.2, -7.4, -6.6, z - 1.6, z + 1.6), roll(.7, 3, x, -2.2, z), roll(.45, 3, x, -3.7, z + .3), box(x - .3, x + .3, DEEP, -7, z - .3, z + .3)); plate.push(box(x - 1.3, x + 1.3, -5.2, -4.6, z - 1, z + 1)); hot.push(box(x - 1.3, x + 1.3, -4.6, -4.5, z - .9, z + .9)); wheel(x + (x < 0 ? 2.6 : -2.6), -2.4, z + 1.5, 1.7, x < 0 ? .7 : -.7); }
+    { const press = [], plate = [], hot = [], sheets = []; for (const [x, z] of [[-6, -11], [-17.5, 7], [17.8, -6], [-19, -17], [18.5, -28], [-17.5, -40], [18.5, -56], [-14, -58]]) { press.push(box(x - 2, x - 1.5, -7, .4, z - 1.2, z + 1.2), box(x + 1.5, x + 2, -7, .4, z - 1.2, z + 1.2), box(x - 2.3, x + 2.3, -.2, .5, z - 1.3, z + 1.3), box(x - 2.2, x + 2.2, -7.4, -6.6, z - 1.6, z + 1.6), roll(.7, 3, x, -2.2, z), roll(.45, 3, x, -3.7, z + .3), box(x - .3, x + .3, DEEP, -7, z - .3, z + .3)); plate.push(box(x - 1.3, x + 1.3, -5.2, -4.6, z - 1, z + 1)); hot.push(box(x - 1.3, x + 1.3, -4.6, -4.5, z - .9, z + .9)); if (spin.length < 4) wheel(x + (x < 0 ? 2.6 : -2.6), -2.4, z + 1.5, 1.7, x < 0 ? .7 : -.7); }
       for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = 8 - i * 2.9; sheets.push(box(-.7, .7, -.95, 0, -.02, .02).rotateY(rnd(-.4, .4)).translate(s * (18.6 + rnd(0, 2)), 3 + Math.sin(i) * .4, z)); }
       add(mesh(press, { color: INK, density: 4 }), mesh(plate, { ramp: 'type', color: 0xb99a6a, density: 3, fill: .5 }), mesh(hot, { ramp: 'ink', color: RUST, density: 5, emissive: 1.1, fill: 1.4 }), mesh(sheets, { ramp: 'song', color: PAPER, density: 5, emissive: .35, fill: 1 })); }
 
     // ───────── S14: the kit line ─────────
-    track(add, KIT_RAIL);
     const chute = [box(12.1, 17, -1.2, -.9, -21, -17), box(12.1, 17.4, -.9, 1.3, -21.3, -20.9), box(12.1, 17.4, -.9, 1.3, -17.1, -16.7), box(17, 17.4, -8, 3.2, -21.3, -16.7)], teeth = [0, 1].map(i => { const g = [roll(.5, 3.6, 0, 0, 0, 'z')]; for (let k = 0; k < 8; k++) for (const z of [-1.4, -.5, .4, 1.3]) g.push(box(-.12, .12, .45, .85, z - .16, z + .16).rotateZ(k * Math.PI / 4 + z)); const m = add(mesh(g, { ramp: 'shout', color: RUST, density: 5, emissive: .7, fill: 1 })); m.position.set(14.2 + i * 1.7, -.75, -19); return m; });
     add(mesh(chute, { color: IRON, density: 6 }), mesh([box(12.2, 17, 1.3, 1.45, -21.35, -20.85), box(12.2, 17, 1.3, 1.45, -17.15, -16.65), ...[0, 1, 2].flatMap(i => [-1, 1].map(s => box(-.5, .5, 0, .015, -.12, .12).rotateY(s * .9).translate(8.6 + i * 1.1, 0, -19 + s * 1.15)))], { ramp: 'shout', color: RUST, density: 5, emissive: .9, fill: 1.3 }));
     // Clamp one: a plate to the front, and its workings bare on the rail side

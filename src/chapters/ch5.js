@@ -124,16 +124,16 @@ function use(g, id) {
   if (id === 'latch') { g.captive.open = true; for (const [i, who] of SMALL.entries()) g.addFriend(who, { x: CAGE.x + (i ? .4 : -.4), z: CAGE.z + 1.1 }).goals = [{ x: CAGE.x + 1.8, z: CAGE.z + 1 }, { ...WAIT[who] }]; g.say('freed', { at: CAGE }); }
 }
 
-const lend = s => `Lend the tray ${s.need - s.held} piece${s.need - s.held > 1 ? 's' : ''}`;
+const lend = s => `Lend the clamp ${s.need - s.held} piece${s.need - s.held > 1 ? 's' : ''}`;
 function goal(g) {
   const c = g.captive, t = g.told, foes = g.alive.length; if (c?.grab >= 1) return '';
-  if (g.room === 12) return g.ledger.sources.RC02 ? (t.exit ? 'Go and find the repair kit' : 'Break the last machines') : t.docked ? 'Tip the spare metal into the store' : g.cart.stuck === 'foe' ? 'Clear the machine off the track' : g.cart.stuck === 'wedge' ? 'Smash the block that jams the cart' : 'Let the cart roll to the store';
+  if (g.room === 12) return g.ledger.sources.RC02 ? (t.exit ? 'Go and find the repair kit' : 'Break the last machines') : t.docked ? 'Tip the spare metal into the store' : g.cart.stuck === 'foe' ? 'Clear the track' : g.cart.stuck === 'wedge' ? 'Smash the block on the track' : 'Let the cart roll to the store';
   if (g.room === 13) {
     if (c.open) return t.exit ? 'Go on to the last stockroom' : 'Break the last machines'; const s = g.tray('S14_clamp'), k = g.cart;
-    if (k.stuck === 'dragged') return 'Hit the Collector before it drags the kit away'; if (!g.clamp.broken) return 'Break the plated clamp on the rail'; if (k.stuck === 'foe') return 'Clear the machine off the rail'; if (k.stuck === 'magnet') return 'The Magnet is holding the cart. Jam it or break it';
-    return !k.passed && !g.full('S14_clamp') ? `${lend(s)} to open the second clamp` : 'Bring the cart to Mara’s bay';
+    if (k.stuck === 'dragged') return 'Get the Collector off the kit'; if (!g.clamp.broken) return 'Break the plated clamp on the rail'; if (k.stuck === 'foe') return 'Clear the rail'; if (k.stuck === 'magnet') return 'Break the Magnet’s hold';
+    return !k.passed && !g.full('S14_clamp') ? lend(s) : 'Bring the cart to Mara’s bay';
   }
-  if (!c.open) return 'Open Kit and Loop’s cage'; if (!t.through) return g.full('S15_door') ? 'Keep them off the tray while Kit and Loop get out' : 'Lend the tray 1 piece to hold the hatch up';
+  if (!c.open) return 'Open Kit and Loop’s cage'; if (!t.through) return g.full('S15_door') ? 'Keep them off the tray' : 'Lend 1 piece to lift the hatch';
   if (t.exit) return 'Go out to the docks'; if (t.quiet) return 'Take a moment'; if (foes) return 'Break the last machines'; return g.ledger.sources.RC03 ? 'Follow Kit and Loop' : 'Set the spare metal aside, or follow Kit and Loop';
 }
 function hint(g) {
@@ -142,6 +142,7 @@ function hint(g) {
   if (g.room === 12 && k.stuck === 'wedge' && !g.alive.length) return 'Click or J to strike the block on the track';
   if (g.room === 13 && !g.captive.open) {
     if (g.alive.some(e => e.latched)) return 'Strike the Collector to loosen its grip, or throw a piece at it';
+    if (k.stuck === 'magnet') return 'The Magnet holds the cart while it pulls. Throw a piece at it to jam it, or strike it';
     if (!g.clamp.broken && flat(p, CLAMP) < 3.4) return g.clamp.open ? 'Strike it!' : 'Its front is plated. Go round and strike it from the rail side, or hit it with a heavy body';
     if (k.stuck === 'jaws' && L.spare + g.tray('S14_clamp').held < 2) return mine ? 'R calls your pieces back' : 'Too small to lend 2? There is loose type on the far side of the deck';
   }
@@ -151,7 +152,7 @@ function hint(g) {
 function task(g) {
   const k = g.cart, c = g.captive;
   if (g.room === 12) return g.told.docked || k.s < .1 ? null : [{ foe: 'The cart is stuck: a machine is in the way', wedge: 'The cart is stuck: the track is jammed' }[k.stuck] ?? 'The spare metal is rolling', k.s / SPARE_RAIL.len, !!k.stuck];
-  if (g.room === 13) return c.open ? null : c.grab > .02 ? ['The Collector is dragging the kit to the scrap chute', c.grab, true] : !g.clamp.broken ? null : [{ foe: 'The cart is stuck: a machine is in the way', magnet: 'The cart is stuck: the Magnet has it', jaws: 'The cart is stuck: the second clamp is shut' }[k.stuck] ?? 'The kit is on its way to Mara', k.s / KIT_RAIL.len, !!k.stuck];
+  if (g.room === 13) return c.open ? null : c.grab > .02 ? ['The kit is going to the scrap chute', c.grab, true] : !g.clamp.broken ? null : [{ foe: 'The cart is stuck: a machine is in the way', magnet: 'The cart is stuck: the Magnet has it', jaws: 'The cart is stuck: the second clamp is shut' }[k.stuck] ?? 'The kit is on its way to Mara', k.s / KIT_RAIL.len, !!k.stuck];
   if (!c.open || g.told.through) return null; const n = SMALL.reduce((n, w) => n + clamp((-50 - g.friends[w].z) / 3.6, 0, 1), 0) / 2; return n > 0 || g.full('S15_door') ? [g.doors[2].open ? 'Kit and Loop are getting out' : 'Stopped: the hatch is down', n, !g.doors[2].open] : null;
 }
 /** The carts nudge you off their rails. They never hurt. */
