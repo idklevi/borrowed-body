@@ -184,7 +184,8 @@ export default {
         if (b.intro) return { from: [-3 + g.t * .9, 2.4 + g.t * .5, 6 + g.t * 1.6], to: [0, 8.6 - g.t * .7, -13], cut: true };
         if (b.phase === 'still') return { from: [p.x * .4, 3.4, Math.max(p.z + 8, 0)], to: [0, 5.6, -13], rate: 1.3 };
         if (b.phase === 'turn' || b.phase === 'jammed') return { back: 2, high: .8, dx: 0, dz: -8 };
-        return g.room === 23 ? { back: 2, high: .95, dx: 0, dz: -8.6 } : { back: 1.95, high: 1, dx: 0, dz: -8.2 };
+        const by = Math.min(Math.max((-1 - p.z) / 5, 0), 1);                                          // close to the machine you would sink behind the words at the foot of the screen
+        return g.room === 23 ? { back: 2, high: .95, dx: 0, dz: -8.6 + by * 5.6 } : { back: 1.95, high: 1, dx: 0, dz: -8.2 + by * 3 };
       },
     };
   },

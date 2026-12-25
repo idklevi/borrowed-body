@@ -238,7 +238,7 @@ export default {
   },
   hint(g) {
     const b = g.boss, a = b.act; if (g.room === 21) return g.t < 16 && !g.targets.some(q => q.open) && a ? 'Step out of the marked lane, or dash through the arm with Space' : g.mass < 4 && g.ledger.pieces.some(q => !q.mine) && !a ? 'There is loose type in both side bays' : '';
-    if (a?.kind === 'full' && a.step === 'warn') return g.p.form === 'light' ? 'You fit through the gap on the left. The right bay and the front step are safe too' : 'The right bay and the front step are safe. Only a light body fits the gap on the left';
+    if (a?.kind === 'full' && a.step === 'warn') return g.p.form === 'light' ? 'Safe: the gap on the left, the right bay, the front step' : 'Safe: the right bay and the front step. The left gap is too narrow';
     if (b.phase === 'reclaim' && !b.sealed) return b.force > .1 && flat(g.p, HATCH) < 7 ? 'Get behind a shield, or walk against the pull. It drags a heavy body harder' : g.ledger.spare < 1 ? 'There is loose type on the front step. R calls back your own pieces' : '';
     return g.room === 23 && !g.epi && !b.ready ? 'It is safe now. Step back and look at all three stations' : '';
   },
