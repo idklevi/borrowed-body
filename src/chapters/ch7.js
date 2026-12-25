@@ -7,7 +7,7 @@ export const BINS = { RC01: { x: -25.4, z: -6.9 }, RC02: { x: -22, z: -6.9 }, RC
 export const COIL = { x0: -27.2, x1: -16.8, z0: -4.2, z1: -2.4, every: 3, warn: 1, on: .3 };
 export const PANEL = { x: -4, z: -9.4 }, SKIP = { x: 7, z: -9.6 }, BELL = { x: 9.6, z: 5.6 }, LATCH = { x: 23.4, z: -3 }, LOCKER = { x: 18.4, z: -6.3 };
 /** Floors set like a type case: these rows punch up. The ground between them is always safe. */
-export const LANES = [-8, 0, 8].map(x => ({ x0: x - 2, x1: x + 2, z0: -37, z1: -19 })), SLUG = { rest: 4.4, warn: 1.25, up: .7 };
+export const LANES = [-8, 0, 8].map(x => ({ x0: x - 2, x1: x + 2, z0: -37, z1: -19 })), SLUG = { rest: 3.6, warn: 1.25, up: .7 };
 /** The stamps over the right-hand way across. Between them there is room for a heavy body to stand. */
 export const STAMPS = [-39.6, -43, -46.4].map((z, i) => ({ x0: 4, x1: 10, z0: z - .85, z1: z + .85, late: i * 1.05 })), STAMP = { every: 3.15, warn: 1.05 };
 const ARENA = -38, LANDING = -48, DOORS = { arena: [{ x: 0, z: -36.6 }, { x: -9.6, z: -20 }], landing: [{ x: 10, z: -50 }, { x: -10, z: -58.4 }] };
@@ -166,7 +166,7 @@ export default {
     const r = g.room % 3, n = needs(g);
     if (r === 0) { if (g.told.bell) return 'Practice: break both machines, or just leave'; if (n.all) return 'All ready. Go through the door, or ring the bell to practise';
       if (g.doors[0].open) return 'Go through the forward door, or fetch what is missing first'; const left = g.lack.bins.some(id => !g.ledger.sources[id]), right = [!n.kit && 'the kit', !n.line && 'the line'].filter(Boolean).join(' and '); return `Fetch ${[left && 'spare metal (left)', right && `${right} (right)`].filter(Boolean).join(', ')}, or go on without`; }
-    if (r === 1) { const T = g.told; if (T.gauge) return 'Go through the last gate'; if (T.helps) return 'Wait for Gauge'; if (T.over) return g.alive.length || !T.last ? 'Break the last machines' : 'Get to the far side'; return g.doors[1].open ? 'The passage is open. Go through on the left' : g.full('S20_passage') ? 'Keep them off the tray until the passage opens' : g.tray('S20_passage').held ? 'Lend 1 more piece, or run past the stamps' : 'Get across: hold the passage open, or run past the stamps'; }
+    if (r === 1) { const T = g.told; if (T.gauge) return 'Go through the last gate'; if (T.helps) return 'Wait for Gauge'; if (T.over) return g.alive.length || !T.last ? 'Break the last machines' : 'Get to the far side'; return g.doors[1].open ? 'The passage is open. Go through on the left' : g.full('S20_passage') ? 'Keep them off the tray' : g.tray('S20_passage').held ? 'The tray needs 1 more piece' : g.raised > 0 ? 'Fill the tray again' : 'Get across: hold the passage open, or run past the stamps'; }
     return g.told.open ? 'Go in' : g.told.turn ? 'The last door is opening' : 'Choose your size, then open the last door';
   },
   end: { title: 'The last door is open', text: g => { const e = endings(g.story, g.ledger.reserve); return `Gauge is on your side now. ${e.C ? 'The spare metal, the repair kit and the workers’ line are all ready, so there is a third way to end this.' : `You can leave, or shut the machine down. Rebuilding it would have needed ${e.missing.join(' and ')}.`} The Compositor is waiting. That is Chapter 8.`; } },

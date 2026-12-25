@@ -74,7 +74,7 @@ export class BlockerBrain {
     else if (this.state === 'stun') { if (this.t > B.stun) { this.go('chase'); this.wait = .9; } }
     else if (this.state === 'stagger') { if (this.t > B.stagger) this.go('chase'); }
     const was = { ...p }; p.x += (vx + this.knock.x) * dt; p.z += (vz + this.knock.z) * dt; const f = Math.exp(-8 * dt); this.knock.x *= f; this.knock.z *= f; collide(p);
-    if (this.state === 'charge') { const went = (p.x - was.x) * Math.sin(this.yaw) + (p.z - was.z) * Math.cos(this.yaw); this.gone += Math.max(went, 0); if (went < B.dash * dt * .45) { this.crash(); event = 'crash'; } else if (this.gone > B.far) this.go('recover'); }
+    if (this.state === 'charge' && this.t > 0) { const went = (p.x - was.x) * Math.sin(this.yaw) + (p.z - was.z) * Math.cos(this.yaw); this.gone += Math.max(went, 0); if (went < B.dash * dt * .45) { this.crash(); event = 'crash'; } else if (this.gone > B.far) this.go('recover'); }
     return event;
   }
 }
