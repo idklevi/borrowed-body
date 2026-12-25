@@ -8,7 +8,7 @@ const RUNS = TRACK.slice(1).map((q, i) => flat(q, TRACK[i])), END = RUNS.reduce(
 /** Where the cart is after s metres. */
 export const along = s => { let i = 0; while (i < RUNS.length - 1 && s > RUNS[i]) s -= RUNS[i++]; const a = TRACK[i], b = TRACK[i + 1], k = clamp(s / RUNS[i], 0, 1); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; };
 export const STOP = { points: RUNS[0], corner: RUNS[0] + RUNS[1], ferry: RUNS[0] + RUNS[1] + RUNS[2] + 11.2, over: RUNS[0] + RUNS[1] + RUNS[2] + 15.8, end: END };
-export const AT = { points: { x: 10.7, z: -19.6 }, lift: { x: 14.5, z: -60 }, rail: { x: -10.9, z: -55 }, panel: { x: 11, z: -64.2 }, door: { x: 0, z: -77 } };
+export const AT = { points: { x: 10.7, z: -19.6 }, lift: { x: 14.5, z: -60 }, rail: { x: 11, z: -49.6 }, panel: { x: 11, z: -64.2 }, door: { x: 0, z: -77 } };
 const SEATS = { Pip: [0, -.62], Tick: [-.58, -.2], Nim: [.58, -.2], Dot: [0, .02], Kit: [-.45, .58], Loop: [.45, .58] };
 const STAND = { Tick: [12.65, -57.9], Kit: [13.25, -58.9], Dot: [15, -58.8], Nim: [15.8, -57.9], Loop: [16.45, -58.6] }, HOME = { x: 14.25, z: -57.9 };
 
@@ -53,7 +53,7 @@ export default {
     }
     if (r === 1) {
       g.pip.state = 'ride'; for (const who of ['Tick', 'Nim', 'Dot', 'Kit', 'Loop']) wait(who, 0, 0, 'ride'); L.mint('S17_cache', c.S17_cache, { x: -9.6, z: -28.4 });
-      g.captive = { id: 'S17', name: 'the cart', who: [], at: {}, grab: 0, held: false, gone: 0, open: false, time: 11 };
+      g.captive = { id: 'S17', name: 'the cart', who: [], at: {}, grab: 0, held: false, gone: 0, open: false, time: 11 }; g.actor('Mara', { x: 9.4, z: -57.6 });
       g.marks.cart = { x: 0, z: 0, r: 1.25, hit: (e, damage) => { const c = g.cart; if (g.told.landed) return; c.jam = Math.max(c.jam, e.kind === 'blocker' ? 1.6 : 1.1); if (e.kind === 'blocker') c.back = 1.6; g.say('bumped', { at: { x: c.x, z: c.z }, hard: damage > 20 }); } };
       place(g, 0);
     }

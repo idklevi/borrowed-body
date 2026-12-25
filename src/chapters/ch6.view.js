@@ -142,7 +142,7 @@ export default {
         const p = g.p, r = g.room - 15, T = g.told;
         if (r === 0 && seen < 2.6) return { from: [p.x * .25, 4.3, p.z + 11.5], to: [p.x * .2, 3.7, p.z - 12], rate: 5 };
         if (r === 2 && (T.leave || g.done)) return { from: [15.4, 1.95, -50.6], to: [5.4, 3.1, -77], rate: 1.6 };
-        if (r === 2 && g.gaze > 0) return { from: [-8.4, 2.6, -47.5], to: [-13.5, 4.6, -90], rate: 2 };
+        if (r === 2 && g.gaze > 0) return { from: [17.5, 3.6, -64.5], to: [21.5, 6.2, -110], rate: 2 };
         if (r === 0 && !T.out) return { back: 1, high: .7 }; if (r === 2) return { back: 1.3, high: .56, dz: -.6 };
         return { back: 1.14 + busy * .12, high: .58 + busy * .18, dz: -.8 };
       },
