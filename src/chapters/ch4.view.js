@@ -83,7 +83,7 @@ export default {
     { const p = []; for (const s of [-1, 1]) for (const [x, z] of [[14.6, -24.4], [15.2, -31.6], [13.8, -38.8]]) p.push(strip({ x: s * x, z: -31 }, { x: s * (x + 1), z }, .16, Y - .5, Y - .34)); add(mesh(p, { color: BRASS, density: 10, emissive: .2 })); }
     const hatches = {}; for (const k of SIDES) { const { x } = LINE.doors[k], z = -40.6; add(mesh([box(x - 1.9, x - 1.4, -.2, 3, z - .5, z + .3), box(x + 1.4, x + 1.9, -.2, 3, z - .5, z + .3), box(x - 1.9, x + 1.9, 2.6, 3.2, z - .5, z + .3), box(x - 1.9, x + 1.9, -1.2, -.05, z - 2.6, z + .5)], { color: 0x7c6a5c, density: 7 })); hatches[k] = add(mesh([box(x - 1.4, x + 1.4, 0, 2.6, z - .5, z - .4)], { ramp: 'ink', color: RED, density: 5, emissive: .3, fill: 1.4 })); }
     // Gauge's walkway, over the way on
-    { const b = LINE.balcony, y = b.y, p = [box(b.x - 2.2, b.x + 1.4, y - .25, y, -44.8, -42.4), box(b.x - 1, b.x + 1, y - .25, y, -49.6, -44.8)], r = [box(b.x - 2.2, b.x + 1.4, y + .6, y + .67, -42.45, -42.38)]; for (let i = 0; i < 5; i++) { r.push(box(b.x - 1 - i * .5, b.x - .55 - i * .5, y - .4 - i * .42, y - .33 - i * .42, -50.6, -49.4)); r.push(box(b.x - 2.2 + i * .9 - .03, b.x - 2.2 + i * .9 + .03, y, y + .65, -42.45, -42.38)); } for (const [x, z] of [[-2, -42.7], [1.2, -42.7], [1.2, -44.5]]) p.push(box(b.x + x - .15, b.x + x + .15, DEEP, y - .2, z - .15, z + .15)); add(mesh(p, { color: 0x6a7888, density: 8 }), mesh(r, { color: AMBER, density: 12, emissive: .4 })); }
+    { const b = LINE.balcony, y = b.y, p = [box(b.x - 2.2, b.x + 1.4, y - .25, y, -44.8, -42.4), box(b.x - 1, b.x + 1, y - .25, y, -49.6, -44.8)], r = [box(b.x - 2.2, b.x + 1.4, y + .6, y + .67, -42.45, -42.38)]; for (let i = 0; i < 5; i++) { p.push(box(b.x - 1 - i * .5, b.x - .55 - i * .5, y - .4 - i * .42, y - .33 - i * .42, -50.6, -49.4)); r.push(box(b.x - 2.2 + i * .9 - .03, b.x - 2.2 + i * .9 + .03, y, y + .65, -42.45, -42.38)); } for (const [x, z] of [[-2, -42.7], [1.2, -42.7], [1.2, -44.5]]) p.push(box(b.x + x - .15, b.x + x + .15, DEEP, y - .2, z - .15, z + .15)); add(mesh(p, { color: 0x6a7888, density: 8 }), mesh(r, { color: AMBER, density: 12, emissive: .4 })); }
     const parts = add(new THREE.Group()); { const P = LINE.parts; parts.position.set(P.x, 0, P.z); parts.add(mesh([box(-.5, .5, 0, .5, -.45, .45)], { ramp: 'type', color: 0xa06a5c, density: 5, fill: .5 }), mesh([cyl(.11, .7, 0, 0, 0, 8).rotateZ(.5).translate(-.2, .75, 0), cyl(.11, .7, 0, 0, 0, 8).rotateZ(-.4).translate(.2, .75, .1), box(-.35, -.05, .95, 1.1, -.12, .2), box(.2, .5, .95, 1.1, -.05, .28)], { color: 0xeed4c8, density: 12, emissive: .6 })); }
 
     // ───────── S12, the test track ─────────
@@ -135,7 +135,7 @@ export default {
       const r = g.room % 3, p = g.p; if (g.done) return null;
       if (r === 0) return g.told.docked && !g.told.mine && p.x > 2 ? { back: 1.2, high: 1.12, dx: 1.9, dz: .5 } : { back: 1.12, high: 1.06, dx: 0, dz: 0 };
       if (r === 1) return { back: 1.28, high: 1.2, dx: -p.x * .25, dz: 0 };
-      return g.told.gate ? { back: 1.1, high: 1.05, dx: 0, dz: 0 } : { back: 1.42, high: 1.5, dx: -p.x * .6, dz: -(p.z + 57) * .4 };
+      return g.told.gate ? { back: 1.1, high: 1.05, dx: 0, dz: 0 } : { back: 1.42, high: 1.5, dx: 1 - p.x * .6, dz: -(p.z + 57) * .4 };
     } };
   },
 };

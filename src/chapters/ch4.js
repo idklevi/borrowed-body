@@ -105,8 +105,8 @@ function gallery(g, once, first) {
   once('shown', first && g.told.pressed && t > g.told.pressed + .6, () => g.line('Mara', 'See? Good steel, straight in the press. Throw the switches.'));
   once('one', g.runs === 1, () => { g.line('Gauge', 'Once is luck. Send the next one to the homes.'); cast.Gauge.pose = null; });
   once('reset', g.told.one && c.state === 'dock', () => { g.sw.a = g.sw.b = 0; g.say('thrown', { at: SWITCH.a }); g.say('alarm', { at: SWITCH.a }); g.line('Compositor', 'UNAUTHORIZED MATERIAL REDISTRIBUTION. ROUTE RESET.'); if (first) g.line('Pip', 'It put them back! Quick, throw them again!'); });
-  once('two', g.runs === 2, () => { g.shut = true; g.sendBack('S12_cart'); g.line('Gauge', 'Two loads. Nobody was in either of them. And both were enough.'); g.line('Mara', 'So stop the press.'); g.line('Gauge', 'Not without a safe plan. But the gate is yours.'); });
-  once('gate', g.told.two && t > g.told.two + 3.5, () => { g.doors[2].open = true; g.say('bridge', { out: true, at: { x: 0, z: -69.7 } }); g.say('tell', { text: `Spare metal: ${g.ledger.reserve} of ${NEED}. Repair kit: ${g.story.kit ? 'found' : 'not found yet'}`, time: 5 }); g.line('Mara', 'Then we make a plan. I need my repair kit, and six loads of spare metal.'); send(cast.Mara, { x: -2.6, z: -60.4 }, { x: -1.2, z: -67 }, { x: -.8, z: -75.6 }); });
+  once('two', g.runs === 2, () => { g.shut = true; g.sendBack('S12_cart'); g.line('Gauge', 'Two loads, and nobody in them.'); g.line('Mara', 'So stop the press.'); g.line('Gauge', 'Not without a safe plan. But I’ll open the gate.'); });
+  once('gate', g.told.two && t > g.told.two + 5, () => { g.doors[2].open = true; g.say('bridge', { out: true, at: { x: 0, z: -69.7 } }); g.say('tell', { text: `Spare metal: ${g.ledger.reserve} of ${NEED}. Repair kit: ${g.story.kit ? 'found' : 'not found yet'}`, time: 5 }); g.line('Mara', 'Then I need my repair kit, and six loads of spare metal.'); send(cast.Mara, { x: -2.6, z: -60.4 }, { x: -1.2, z: -67 }, { x: -.8, z: -75.6 }); });
   if (p.z < -74.4 && !g.done) { g.ledger.leave(); g.done = true; g.say('won'); }
 }
 
