@@ -8,12 +8,12 @@
   html,body{margin:0;height:100%;background:#07090c;overflow:hidden;color:var(--ink);font:16px/1.5 ui-monospace,Menlo,Consolas,monospace}
   canvas{display:block} .off{opacity:0!important;pointer-events:none!important}
   #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
-  #body{position:absolute;left:20px;top:18px;padding:12px 14px;background:var(--back)}
+  #body{transition:opacity .4s;position:absolute;left:20px;top:18px;padding:12px 14px;background:var(--back)}
   #health{white-space:pre;font-weight:bold;line-height:1.2} #hp.low{color:var(--red)}
   #cells{display:flex;margin:6px 0 4px;white-space:pre;line-height:1.2} #cells i{font-style:normal;color:#5d6a73} #cells i.on{color:var(--teal);font-weight:bold} #cells i.step{margin-left:10px}
   #shape{font-weight:bold;letter-spacing:2px;color:var(--teal);transform-origin:left;display:inline-block}
   #needs{white-space:pre;font-size:13px;color:var(--gold);margin-top:4px} #needs.off{display:none} #pick{align-items:center;gap:4px} #pick button{padding:6px 8px}
-  #top{position:absolute;left:0;right:0;top:20px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:6px} #goal{text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 12px #000} #goal:not(:empty)::before{content:'> '} #goal{padding:2px 12px;background:var(--back);max-width:calc(100vw - 640px);width:max-content}
+  #top{position:absolute;left:0;right:0;top:20px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:6px} #goal{text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 12px #000} #goal:not(:empty)::before{content:'> '} #goal:not(:empty){padding:2px 12px;background:var(--back)} #goal{max-width:calc(100vw - 640px);width:max-content}
   #task{text-align:center;transition:opacity .3s} #task{white-space:nowrap;background:var(--back);padding:4px 12px} #taskbar{display:block;font-style:normal;font-weight:bold;color:var(--gold)} #taskbar.bad{color:#b48cff} #taskname{font-size:14px;text-shadow:0 0 6px #000}
   #low{position:absolute;left:0;right:0;bottom:34px;display:grid;justify-items:center;gap:10px;text-align:center;padding:0 24px}
   #hint:not(:empty),#line:not(:empty){background:var(--back);padding:7px 14px;max-width:680px} #hint{color:var(--ink)} #line{font-size:18px} #note{color:var(--gold)} #note:not(:empty){background:var(--back);padding:4px 12px}

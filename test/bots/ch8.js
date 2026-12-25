@@ -22,7 +22,7 @@ export default {
   },
   play(g, input, h) {
     const b = g.boss, p = g.p, open = g.targets.find(t => t.open && !t.broken), { go, hit, lend, loose, foe, need } = h;
-    if (b.phase === 'off') { const id = 'ABC'.includes(h.opt.plan) ? h.opt.plan : 'A', S = STATION[id]; if (!b.ready) return go({ x: 0, z: 2 }); if (h.flat(p, S) > 1.6) return go(S); input.act = true; return; }
+    if (b.phase === 'off') { const id = 'ABC'.includes(h.opt.plan) ? h.opt.plan : 'A', S = STATION[id]; if (!b.ready) return go({ x: 0, z: h.flat(g.start, { x: 0, z: 2 }) > 3 ? 2 : 6 }); if (h.flat(p, S) > 1.6) return go(S); input.act = true; return; }
     if (b.phase === 'still') return; if (b.phase === 'console') { if (h.flat(p, CLAMP) > 1.8) go(CLAMP); else input.act = true; return; }
     if (b.force > .1 && !b.sealed && h.flat(p, HATCH) < 5) return go({ x: p.x * 3, z: p.z > HATCH.z ? 8 : -9 });
     if (open) return hit(open); if (loose && !(loose.x < SLOT.x && b.act?.kind === 'full')) return go(loose);

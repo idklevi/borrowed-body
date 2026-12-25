@@ -16,3 +16,4 @@ for (const o of [{ bin: true, max: 7 }, { max: 3, seed: 3 }, { max: 10, seed: 5,
   t.diagnostic(`ending ${g.story.ending}, reserve ${g.ledger.reserve}, line ${g.story.line}, ${g.stats.hits} hits, ${g.stats.retries} retries, seconds per chapter ${times}`);
 });
 test('a Sweeper sent at a mark goes for the mark, not for you', () => { const g = at('S07', 5); g.script = () => {}; g.enemies = []; let hits = 0; g.marks = { post: { x: g.p.x + 5, z: g.p.z - 3, r: .8, hit: () => { hits++; } } }; g.spawn('sweeper', { x: g.p.x + 5, z: g.p.z - .5, wants: 'post' }, 'm'); run(g, 5, idle); assert.ok(hits > 0); });
+test('every scene can be started on its own and finished', () => { for (let r = 0; r < 24; r++) { const g = new Game(); g.startAt(r, 5); play(g, { limit: 900 }); assert.ok(g.done, `stuck in ${g.scene.id} after starting at S${r + 1}: ${g.goal}`); balanced(g); } });
