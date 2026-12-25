@@ -71,7 +71,7 @@ export class EnemyBrain {
     const dx = this.pos.x - from.x, dz = this.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
     this.hp -= damage;
     if (this.sinceFlinch > this.rules.chainGap) this.chain = 0;
-    const committed = power < 2 && this.state === 'strike' || (power < 2 && this.state === 'windup' && this.t >= this.rules.commit);          // a heavy blow stops anything
+    const committed = (power < 2 || this.rules.steady) && (this.state === 'strike' || (this.state === 'windup' && this.t >= this.rules.commit));          // a heavy blow stops anything that is not steady
     const flinch = this.hp <= 0 || (power >= (this.rules.poise ?? 0) && this.chain < this.rules.maxChain && !committed), k = this.rules.knock * (flinch ? 1 : .25);
     this.knock.x = dx / d * k; this.knock.z = dz / d * k;
     if (flinch) { this.chain++; this.sinceFlinch = 0; this.go(this.hp <= 0 ? 'dead' : 'stagger'); }

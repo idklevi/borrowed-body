@@ -8,6 +8,9 @@ export const KINDS = {
   collector: { rules: { ...RULES, hp: 4.5, speed: 2.0, notice: 99, turn: 4, windup: .65, strike: .14, recover: .9, attackFrom: 1.6, reach: 1.7, halfArc: .7, lunge: 2, commit: .3, stagger: .55, knock: 5, radius: .6, hold: 3, poise: 1 }, damage: 14 },
   magnet:  { hp: 4, radius: .5, damage: 14 },
 };
+// From Chapter 2 on, constant hitting no longer holds them still: after one flinch they carry through, even against a heavy blow.
+const TOUGH = { sweeper: { hp: 3.1, maxChain: 1, steady: true }, crusher: { maxChain: 1 }, collector: { hp: 5, speed: 2.2 } };
+export const rulesFor = (kind, tough) => tough ? { ...KINDS[kind].rules, ...TOUGH[kind] } : KINDS[kind].rules;
 export const MAGNET = { near: 4, far: 6, speed: 1.7, range: 8.5, warn: .9, pull: 2.0, take: 1.1, recover: 1.5, jam: 1.8, force: 3.1 };
 
 export class MagnetBrain {
@@ -46,6 +49,6 @@ export class MagnetBrain {
 }
 let next = 1;
 export function makeEnemy(kind, at, id) {
-  const K = KINDS[kind], b = kind === 'magnet' ? new MagnetBrain(at.x, at.z) : new EnemyBrain(at.x, at.z, K.rules);
+  const K = KINDS[kind], b = kind === 'magnet' ? new MagnetBrain(at.x, at.z) : new EnemyBrain(at.x, at.z, rulesFor(kind, at.tough));
   if (kind !== 'magnet') b.go('form'); b.kind = kind; b.radius = K.rules?.radius ?? K.radius; b.maxHp = b.hp; b.key = id ?? `x${next++}`; b.wants = at.wants ?? 'you'; b.drop = at.drop ?? 0; b.yaw = 0; b.moved = 0; return b;
 }

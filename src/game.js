@@ -14,7 +14,7 @@ export const R = {
   speed: 4.2, accel: 12, turn: 14, health: 100, safe: .8,
   swing: .40, hitFrom: .36, hitTo: .66, buffer: .18, arc: 1.15,
   throwSpeed: 17, throwRange: 7, throwRest: .26, throwHurt: .45, call: 18, callSpeed: 17, callHurt: .35,
-  lend: .3, lever: .5, jam: 6, lift: 24, attackers: 2, press: 18, paddle: 12, grab: 10, latch: 1.3, crank: 18, shelf: 14, bin: .8,
+  lend: .3, lever: .5, jam: 6, lift: 24, attackers: 2, crowd: { light: 1, balanced: 2, heavy: 4 }, press: 18, paddle: 12, grab: 8, latch: 1.3, crank: 18, shelf: 14, bin: .8,
 };
 export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 export const over = (p, b, m = 0) => p.x > b.x0 - m && p.x < b.x1 + m && p.z > b.z0 - m && p.z < b.z1 + m;
@@ -26,7 +26,7 @@ export class Game {
   random() { this.rng = (this.rng * 16807) % 2147483647; return this.rng / 2147483647; }
   reset() {
     this.rng = this.seed; this.events = []; this.load(1); this.met = {}; this.ledger = new Ledger(2); this.vitals = new Vitals(R.health, R.safe); this.dash = new Dash({ ...DASH });
-    this.pip = { state: 'near' }; this.friends = {}; this.story = newStory(); this.done = false; this.gate = false; this.enemies = []; this.jamLeft = R.jam;
+    this.pip = { state: 'near' }; this.friends = {}; this.story = newStory(); this.done = false; this.gate = false; this.enemies = []; this.jamLeft = R.jam; this.warned = this.chippedOnce = false;
     this.stats = { time: 0, retries: 0, throws: 0, pressured: 0, calls: 0, breaks: 0, squeezed: false, firstLend: 0, firstThrow: 0, hits: 0, forms: { light: 0, balanced: 0, heavy: 0 } };
     this.p = { ...ROOMS[0].spawn, vx: 0, vz: 0, kx: 0, kz: 0, yaw: Math.PI, form: 'light', swing: -1, dur: 1, cut: 0, want: 0, rest: 0 };
     this.enter(0);
@@ -71,7 +71,7 @@ export class Game {
     if (r) Object.assign(this.pip, { state: 'with', x: this.p.x + .9, z: this.p.z + .9, goals: null });
     if (r > 2) setup2(this);
   }
-  spawn(kind, at, id) { const e = makeEnemy(kind, { ...at, drop: this.scene.drops[id] ?? 0 }, id); this.enemies.push(e); this.say('spawn', { at: { ...e.pos }, kind }); return e; }
+  spawn(kind, at, id) { const e = makeEnemy(kind, { ...at, drop: this.scene.drops[id] ?? 0, tough: this.chapter > 1 }, id); this.enemies.push(e); this.say('spawn', { at: { ...e.pos }, kind }); return e; }
   tray(id) { return this.ledger.sockets[id]; }
   full(id) { const s = this.tray(id); return !!s && s.held >= s.need; }
   /** Trays of this scene that can be used right now. */
@@ -246,10 +246,15 @@ export class Game {
 
   // ───────── everyone else ─────────
   hurt(damage, from) {
-    if (this.dash.untouchable || this.done || !this.vitals.hurt(damage * (this.gentle ? .5 : 1))) return false; const p = this.p, d = flat(p, from) || 1, k = this.p.form === 'heavy' ? 2.5 : 6; p.kx = (p.x - from.x) / d * k; p.kz = (p.z - from.z) / d * k; this.stats.hits++; this.say(this.dead ? 'died' : 'hurt', { at: { ...p } }); return true;
+    if (this.dash.untouchable || this.done || !this.vitals.hurt(damage * (this.gentle ? .5 : 1))) return false; const p = this.p, d = flat(p, from) || 1, k = this.p.form === 'heavy' ? 2.5 : 6; p.kx = (p.x - from.x) / d * k; p.kz = (p.z - from.z) / d * k; this.stats.hits++; this.say(this.dead ? 'died' : 'hurt', { at: { ...p } }); if (this.chapter > 1 && p.form === 'heavy' && !this.dead) this.chipped(d, from); return true;
+  }
+  /** A hit on a heavy body knocks a piece off it. It stays yours: R brings it back. */
+  chipped(d, from) {
+    const p = this.p, a = Math.atan2(p.x - from.x, p.z - from.z) + (this.random() - .5) * 1.6, q = this.ledger.detach({ x: p.x, y: .9, z: p.z }, { state: 'fly', dx: Math.sin(a), dz: Math.cos(a), gone: 4.2, struck: [], knocked: true });
+    if (q) { this.say('stolen', { at: { ...p } }); if (!this.chippedOnce) { this.chippedOnce = true; this.line('Pip', 'Bits of you are coming off! Call them back!'); } }
   }
   robots(dt) {
-    const p = this.p, lent = this.room >= 2 ? this.trays.filter(s => s.held) : []; let busy = this.alive.filter(e => e.state === 'windup' || e.state === 'strike').length;
+    const p = this.p, lent = this.room >= 2 ? this.trays.filter(s => s.held) : []; let busy = this.alive.filter(e => e.state === 'windup' || e.state === 'strike').length; const crowd = this.chapter > 1 ? R.crowd[p.form] : R.attackers;   // the bigger you are, the more of them come at once
     for (const e of this.enemies) {
       if (e.dead) { e.t += dt; continue; } const was = { ...e.pos }, collide = q => pushOut(q, e.radius, this.boxes);
       if (e.kind === 'magnet') {
@@ -258,7 +263,7 @@ export class Game {
       } else {
         if (e.kind === 'collector' && this.collect(e, dt, collide)) { e.moved += (flat(was, e.pos) / dt - e.moved) * (1 - Math.exp(-10 * dt)); continue; }
         const tray = e.wants === 'tray' && lent.reduce((a, b) => !a || flat(b, e.pos) < flat(a, e.pos) ? b : a, null), tries = !!tray && flat(e.pos, p) > 1.8, target = tries ? tray : p, state = e.state;
-        const free = busy < R.attackers || state !== 'chase', ev = e.update(dt, target, { targetAlive: !this.dead || tries, mayAttack: free, collide, obstacles: this.around });
+        const free = busy < crowd || state !== 'chase', ev = e.update(dt, target, { targetAlive: !this.dead || tries, mayAttack: free, collide, obstacles: this.around });
         if (state !== 'windup' && e.state === 'windup') { busy++; e.at = tries ? tray.id : 'you'; this.say('warn', { at: { ...e.pos }, kind: e.kind }); }
         if (state === 'windup' && e.state === 'strike') this.say('strike', { at: { ...e.pos }, kind: e.kind });
         if (state === 'strike' && e.state === 'recover' && e.kind === 'crusher') this.say('slam', { at: { x: e.pos.x + Math.sin(e.yaw) * 1.5, z: e.pos.z + Math.cos(e.yaw) * 1.5 } });

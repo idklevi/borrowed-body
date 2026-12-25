@@ -111,7 +111,7 @@ test('losing the cage restarts only that scene, and nothing is lost or doubled',
   const g = inRoom(3, 5), before = JSON.stringify(g.ledger.save()); run(g, 1); g.captive.grab = 1; run(g, 1); assert.ok(g.captive.gone > 0); for (let i = 0; i < 90 && !g.stats.retries; i++) g.step(1 / 60, idle); assert.equal(g.stats.retries, 1); assert.equal(g.captive.grab, 0); assert.equal(JSON.stringify(g.ledger.save()), before); assert.deepEqual(g.story.rescued, ['Pip']); assert.equal(g.friends.Tick.state, 'caged');
 });
 test('Tick and Nim are counted once, when they reach safety and not before', () => {
-  const g = calm(3, 5); Object.assign(g.told, sorters); put(g, 0, -1.9); run(g, R.latch + .1, { ...idle, act: true }); assert.ok(g.captive.open); assert.deepEqual(g.story.rescued, ['Pip']); run(g, 7); assert.deepEqual([...g.story.rescued].sort(), ['Nim', 'Pip', 'Tick']); assert.ok(g.doors[0].open); assert.equal(g.events.filter(e => e.type === 'rescued').length, 2);
+  const g = calm(3, 5); Object.assign(g.told, sorters); put(g, 0, -1.9); run(g, R.latch + .1, { ...idle, act: true }); assert.ok(g.captive.open); assert.deepEqual(g.story.rescued, ['Pip']); run(g, 7); assert.deepEqual([...g.story.rescued].sort(), ['Nim', 'Pip', 'Tick']); assert.ok(!g.doors[0].open, 'the last wave has to be beaten first'); assert.equal(g.alive.length, 2); g.enemies = []; run(g, .1); assert.ok(g.doors[0].open); assert.equal(g.events.filter(e => e.type === 'rescued').length, 2);
 });
 test('the splitting line: two pieces push the bridge out, and calling them early only loses progress', () => {
   const g = calm(4, 5); Object.assign(g.told, sorters); put(g, -7, -28.2); g.ledger.deposit('S05_bridge'); run(g, 1); assert.equal(g.crank, 0); g.ledger.deposit('S05_bridge'); run(g, 4); const k = g.crank; assert.ok(k > .15);
@@ -124,6 +124,19 @@ test('setting metal aside works once, leaves your body alone, and is optional', 
 });
 test('Dot’s cage cannot be opened until the shelf is down', () => {
   const g = calm(5, 4); Object.assign(g.told, sorters); put(g, -2, -69.4); run(g, 2, { ...idle, act: true }); assert.ok(!g.captive.open); g.ledger.deposit('S06_shelf'); run(g, R.shelf + 2); assert.equal(g.captive.up, 0); assert.equal(g.mass, 4); run(g, R.latch + .2, { ...idle, act: true }); assert.ok(g.captive.open); run(g, 6); assert.ok(g.story.rescued.includes('Dot'));
+});
+test('being heavy when a wave comes brings one more robot, and light or balanced does not', () => {
+  for (const [mass, n] of [[3, 2], [6, 2], [9, 3]]) { const g = inRoom(3, mass); g.ledger.pieces = []; g.ledger.minted = mass; put(g, 0, 9); run(g, 1.6); assert.equal(g.alive.length, n, `body ${mass}`); }
+});
+test('a hit knocks one piece off a heavy body in Chapter 2 only, and R brings it back', () => {
+  for (const [room, mass, left] of [[3, 9, 8], [3, 6, 6], [3, 2, 2], [2, 9, 9]]) { const g = calm(room, mass); Object.assign(g.told, sorters, { start: 1 }); put(g, 0, 7); if (room === 2) put(g, -2, -64); g.hurt(5, { x: g.p.x, z: g.p.z + 1 }); assert.equal(g.mass, left); assert.equal(g.ledger.total, g.ledger.minted); run(g, 1); g.step(1 / 60, { ...idle, call: true }); run(g, 1.5); assert.equal(g.mass, mass); }
+});
+test('more robots attack a bigger body at once', () => {
+  const most = mass => { const g = calm(3, mass); Object.assign(g.told, sorters, { again: 1 }); g.vitals.max = g.vitals.hp = 1e6; put(g, 0, 7.5); for (let i = 0; i < 5; i++) g.spawn('sweeper', { x: -4 + i * 2, z: 9 }, `m${i}`); let top = 0; for (let i = 0; i < 480; i++) { g.step(1 / 60, idle); top = Math.max(top, g.alive.filter(e => e.state === 'windup' || e.state === 'strike').length); } return top; };
+  assert.equal(most(2), 1); assert.equal(most(5), 2); assert.ok(most(10) > 2);
+});
+test('a Chapter 2 Sweeper swings through a heavy blow; a Chapter 1 Sweeper does not', () => {
+  for (const [tough, state] of [[true, 'windup'], [false, 'stagger']]) { const e = makeEnemy('sweeper', { x: 0, z: 0, tough }, 'q'); e.go('windup'); e.t = .4; e.hurt(1.5, { x: 0, z: 1 }, 2); assert.equal(e.state, state); }
 });
 test('Chapter 1 leads into Chapter 2, and a reload at the join works', () => {
   const g = new Game(); play(g); assert.ok(g.done && g.more); const s = { ...JSON.parse(JSON.stringify(g.snapshot())), room: 3, version: 1 }; assert.ok(valid(s)); const mass = g.mass; g.advance(); assert.equal(g.chapter, 2); assert.equal(g.scene.id, 'S04'); assert.equal(g.mass, mass); assert.ok(!g.done);
