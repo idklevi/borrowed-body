@@ -46,12 +46,12 @@ export const PATTERNS = {
   A: [[sweep(1, 1), { do: 'peek' }, sweep(0, -1), open({ x: -4.5, z: -39.6 })], [slam, slam, slam, open()], [sweep(2, -1), sweep(1, 1), sweep(0, -1), open({ x: 4.5, z: -39.6 })], [slam, sweep(1, 1), slam, open()]],
   B: [[{ do: 'pulse' }, open()], [{ do: 'drag', dir: 1 }, open()], [{ do: 'pulse' }, slam, slam, open()], [{ do: 'drag', dir: -1 }, open()]],
 };
-const make = () => ({ on: false, left: GANTRY.bolts, phase: 'A', round: 0, i: 0, step: null, t: 0, x: 0, z: GANTRY.park.z, y: 3.2, spread: 1, latch: null, struck: [], open: false, pull: false, warn: 0, dead: 0, hit: 0, rest: 1 });
+const make = () => ({ on: false, left: GANTRY.bolts, phase: 'A', round: 0, i: 0, step: null, t: 0, x: 0, z: GANTRY.park.z, y: 2.6, spread: 1, latch: null, struck: [], open: false, pull: false, warn: 0, dead: 0, hit: 0, rest: 1 });
 const toward = (a, b, v) => a + clamp(b - a, -v, v);
 /** A new bolt behind the latch. Breaking one makes the machine jerk away. */
 function bolt(g) {
   const G = g.gantry, n = G.left; G.latch = g.target({ id: `bolt${n}`, x: 999, z: 999, radius: .85, hp: GANTRY.bolt, open: false, down() {
-    G.left--; G.open = G.pull = false; G.hit = 1; G.step = null; G.i = 0; G.round++; G.rest = 1.1; g.say('bolt', { at: { x: G.x, z: G.z }, left: G.left });
+    G.left--; G.open = G.pull = false; G.hit = 1; G.step = null; G.i = 0; G.round++; G.rest = 1.1; if (!g.dead) g.vitals.hp = Math.min(g.vitals.hp + 15, g.vitals.max); g.say('bolt', { at: { x: G.x, z: G.z }, left: G.left });
     if (!G.left) return fall(g); if (G.left === GANTRY.turn) { G.phase = 'B'; G.round = 0; G.rest = 3.4; g.told.turned = g.t; g.say('turned', { at: { x: G.x, z: G.z } }); } bolt(g); } });
 }
 function fall(g) { const G = g.gantry; G.on = false; G.dead = 1e-3; g.zones = []; for (const e of g.alive) e.go('dead'); g.say('felled', { at: { x: G.x, z: G.z } }); }
@@ -60,29 +60,29 @@ export const held = (g, q) => { const G = g.gantry; return !!G?.pull && flat(q, 
 function crane(g, dt) {
   const G = g.gantry, p = g.p, K = GANTRY; g.zones = []; G.hit = Math.max(G.hit - dt * 2, 0); if (G.dead) { G.dead += dt; return; } if (!G.on) return;
   const latch = on => { G.open = on; G.latch.open = on; G.latch.x = on ? G.x : 999; G.latch.z = on ? G.z : 999; }, next = () => { G.step = null; G.i++; G.pull = false; };
-  if (G.rest > 0) { G.rest -= dt; latch(false); G.y = toward(G.y, 3.2, 7 * dt); return; }
+  if (G.rest > 0) { G.rest -= dt; latch(false); G.y = toward(G.y, 2.6, 7 * dt); return; }
   const P = PATTERNS[G.phase], list = P[G.round % P.length]; if (G.i >= list.length) { G.i = 0; G.round++; return; }
   if (!G.step) { G.step = list[G.i]; G.t = 0; G.struck = []; G.said = false; if (G.step.do === 'slam') { const q = pushOut({ x: clamp(p.x, ARENA.x0 + 2, ARENA.x1 - 2), z: clamp(p.z, ARENA.z0 + 2, ARENA.z1 - 2) }, 1.1, g.boxes); G.to = q; } }
   const s = G.step, t = G.t += dt, once = f => { if (!G.said) { G.said = true; f(); } }, fly = (to, v) => { G.x = toward(G.x, to.x, v * dt); G.z = toward(G.z, to.z, v * dt); };
   const batter = (inside, damage, from) => { if (!G.struck.includes('you') && inside(p, g.form.radius * .7)) { if (g.hurt(damage, from(p))) G.struck.push('you'); } for (const e of g.alive) if (e.state !== 'form' && !G.struck.includes(e.key) && inside(e.pos, e.radius)) { G.struck.push(e.key); g.strike(e, 2, from(e.pos), 2, 'machine'); } };
   if (s.do === 'sweep') {
     const z = BANDS[s.band], W = K.warn + .25, from = -s.dir * 11.2; G.spread = toward(G.spread, 1, 4 * dt); G.warn = Math.min(t / W, 1); once(() => g.say('gantryWarn', { at: { x: from, z } }));
-    if (t < W) { fly({ x: from, z }, 34); G.y = toward(G.y, t > W * .55 ? 0 : 3.2, 9 * dt); } else { if (t - dt < W) g.say('gantrySweep', { at: { x: G.x, z } }); G.z = z; G.y = 0; G.x = from + s.dir * 22.4 * clamp((t - W) / K.sweep, 0, 1); batter((q, r) => Math.abs(q.x - G.x) < K.thick + r && Math.abs(q.z - z) < K.deep + r * .5, 20, q => ({ x: G.x - s.dir * 2, z: q.z })); }
+    if (t < W) { fly({ x: from, z }, 34); G.y = toward(G.y, t > W * .55 ? 0 : 2.6, 9 * dt); } else { if (t - dt < W) g.say('gantrySweep', { at: { x: G.x, z } }); G.z = z; G.y = 0; G.x = from + s.dir * 22.4 * clamp((t - W) / K.sweep, 0, 1); batter((q, r) => Math.abs(q.x - G.x) < K.thick + r && Math.abs(q.z - z) < K.deep + r * .5, 17, q => ({ x: G.x - s.dir * 2, z: q.z })); }
     g.zones.push({ x: 0, z, w: K.deep * 2, l: 24, yaw: Math.PI / 2, k: G.warn }); if (t > W + K.sweep) { G.warn = 0; next(); }
   } else if (s.do === 'slam') {
     const W = K.warn; G.spread = toward(G.spread, 0, 5 * dt); G.warn = Math.min(t / W, 1); once(() => g.say('gantryWarn', { at: G.to, short: true }));
-    if (t < W) { fly(G.to, 40); G.y = toward(G.y, 3.6, 8 * dt); } else if (t - dt < W) { G.x = G.to.x; G.z = G.to.z; G.y = 0; g.say('gantrySlam', { at: { ...G.to } }); batter((q, r) => Math.abs(q.x - G.x) < K.press + r * .5 && Math.abs(q.z - G.z) < K.press + r * .5, 24, () => ({ x: G.x, z: G.z })); }
+    if (t < W) { fly(G.to, 40); G.y = toward(G.y, 2.8, 8 * dt); } else if (t - dt < W) { G.x = G.to.x; G.z = G.to.z; G.y = 0; g.say('gantrySlam', { at: { ...G.to } }); batter((q, r) => Math.abs(q.x - G.x) < K.press + r * .5 && Math.abs(q.z - G.z) < K.press + r * .5, 20, () => ({ x: G.x, z: G.z })); }
     if (t < W + .12) g.zones.push({ ...G.to, w: K.press * 2, l: K.press * 2, k: G.warn }); else G.warn = 0; if (t > W + .45) next();
   } else if (s.do === 'open' || s.do === 'peek') {
     if (s.do === 'peek' && !G.open && p.form !== 'light') return next();                                       // a light body hits softly, so it gets one more chance
     const late = s.do === 'peek' ? 2.4 : p.form === 'light' ? K.light : K.open, to = s.at ?? (s.do === 'peek' ? { x: 4.5, z: -39.6 } : { x: G.x, z: G.z }), there = flat(G, to) < .1;
-    if (!G.open) { fly(to, 22); if (!there || t < .3) return; G.y = toward(G.y, 0, 14 * dt); if (G.y > .01) return; latch(true); G.t = 0; g.say('gantryOpen', { at: to, peek: s.do === 'peek' }); }
+    G.spread = toward(G.spread, 0, 5 * dt); if (!G.open) { fly(to, 22); if (!there || t < .3) return; G.y = toward(G.y, 0, 14 * dt); if (G.y > .01) return; latch(true); G.t = 0; g.say('gantryOpen', { at: to, peek: s.do === 'peek' }); }
     else { G.y = 0; if (t > late) { latch(false); G.rest = .7; next(); g.say('gantryShut', { at: { x: G.x, z: G.z } }); } }
   } else {                                                                                                     // pulse and drag: the magnet
     const drag = s.do === 'drag', W = 1.35, from = drag ? { x: -s.dir * 8, z: CATCH.z } : CATCH, len = drag ? 3.4 : K.pulse; G.spread = toward(G.spread, 0, 4 * dt); G.warn = Math.min(t / W, 1); once(() => g.say('coilWarn', { at: from }));
     if (t < W) { fly(from, 26); G.y = toward(G.y, 1.6, 6 * dt); } else { if (t - dt < W) g.say('coilPull', { at: from, near: true }); G.pull = true; G.y = 1.6; if (drag) G.x = from.x + s.dir * 16 * clamp((t - W) / len, 0, 1); }
     g.zones.push(drag ? { x: 0, z: CATCH.z, w: 3.4, l: 19, yaw: Math.PI / 2, k: G.warn, color: 0xa796de } : { ...CATCH, w: 3.4, l: 3.4, k: G.warn, color: 0xa796de });
-    if (G.pull) { if (!G.struck.includes('you') && flat(p, G) < 1.35 + g.form.radius && !g.dash.untouchable) { G.struck.push('you'); const heavy = p.form === 'heavy'; if (g.hurt(16, G) && !heavy) loosen(g, { x: CATCH.x + .9, z: CATCH.z + .6 }); }
+    if (G.pull) { if (!G.struck.includes('you') && flat(p, G) < 1.35 + g.form.radius && !g.dash.untouchable) { G.struck.push('you'); const heavy = p.form === 'heavy'; if (g.hurt(14, G) && !heavy) loosen(g, { x: CATCH.x + .9, z: CATCH.z + .6 }); }
       for (const q of g.ledger.pieces) if (q.state === 'rest' && flat(q, CATCH) > 1.1 && over(q, ARENA) && sees(q, CATCH, g.boxes)) { const d = flat(q, CATCH); q.x += (CATCH.x - q.x) / d * 5 * dt; q.z += (CATCH.z - q.z) / d * 5 * dt; pushOut(q, .16, g.solid); }
       for (const e of g.alive) if (e.state !== 'form' && held(g, e.pos) && flat(e.pos, G) > 1) { const d = flat(e.pos, G); e.pos.x += (G.x - e.pos.x) / d * 2 * dt; e.pos.z += (G.z - e.pos.z) / d * 2 * dt; pushOut(e.pos, e.radius, g.boxes); } }
     if (t > W + len) { G.pull = false; G.warn = 0; next(); }
@@ -97,6 +97,8 @@ function leap(g) {
   g.ride = in_ ? Math.sin((s.z1 - p.z) / (s.z1 - s.z0) * Math.PI) * .6 + .01 : 0;
 }
 
+/** Everyone has said what they came in to say, so sitting down will not talk over them. */
+const rested = g => !!g.told.sorted && g.t > g.told.sorted + 5.5;
 export default {
   chapter: 3, ready: true,
   rooms: [{ id: 'S07', chapter: 3, from: 14, spawn: { x: 0, z: 9.6 } }, { id: 'S08', chapter: 3, from: -21, spawn: { x: 0, z: -23.4 } }, { id: 'S09', chapter: 3, from: -52, spawn: { x: 0, z: -54.4 } }],
@@ -154,34 +156,34 @@ export default {
       once('quiet', t > .9 && first, () => g.line('Dot', 'Listen. Somebody’s hammering. Not at us.'));
       once('hop', across, () => { all.forEach((f, i) => { f.goals = [{ x: clamp(p.x + (i - 1.5) * 1.3, -4, 5), z: -66.6 - (i % 2) * .7 }]; }); });
       once('meet', told.hop && all.every(f => f.z < GAP.z0), () => { M.pose = null; M.look = 'you'; for (const f of all) f.goals = null; g.say('hush', { at: M }); g.line('Mara', 'You ran through sorting alive? That’s a new problem.'); });
-      once('answer', told.meet && t > told.meet + 3.6, () => { Object.assign(g.pip, { goals: [{ x: STAND.x + 2.6, z: STAND.z + 1.1 }] }); g.line('Pip', 'We are not a problem.'); });
+      once('answer', told.meet && t > told.meet + 4, () => { Object.assign(g.pip, { goals: [{ x: STAND.x + 2.6, z: STAND.z + 1.1 }] }); g.line('Pip', 'We are not a problem.'); });
       once('kneel', told.answer && t > told.answer + 2.8, () => { M.pose = 'bow'; M.look = Math.atan2(g.pip.x - M.x, g.pip.z - M.z); g.say('tool', { at: { x: M.x + .8, z: M.z } }); g.line('Mara', 'No. You’re not. Come in.'); });
-      once('ask', told.kneel && t > told.kneel + 2.6, () => { M.pose = null; M.look = 'you'; M.goals = [{ x: 1.4, z: -69.6 }, { x: 1.6, z: -72.6 }]; g.pip.goals = null; g.closed.S09_hatch = false; g.line('Mara', 'The hatch sticks. Lend me one piece to hold it. You’ll have it straight back.'); });
+      once('ask', told.kneel && t > told.kneel + 3, () => { M.pose = null; M.look = 'you'; M.goals = [{ x: 1.4, z: -69.6 }, { x: 1.6, z: -72.6 }]; g.pip.goals = null; g.closed.S09_hatch = false; g.line('Mara', 'The hatch sticks. Lend me one piece to hold it. You’ll have it straight back.'); });
       if (!told.in) door.open = full || (door.open && over(p, door, .7));
       once('hatch', full, () => { g.say('hatch', { at: { x: 0, z: -74.7 } }); g.line('Mara', 'There. Mind the step. It’s warm inside.'); M.goals = [{ x: 0, z: -73.6 }, { x: 0, z: -79.4 }, { x: -1.6, z: -86 }, { x: .6, z: -88.6 }]; });
       once('in', p.z < -78.4, () => { all.forEach((f, i) => { const to = [{ x: 1.4, z: -85.6 }, { x: -3.6, z: -87.8 }, { x: 7.4, z: -84 }, { x: 3.7, z: -88.9 }][i]; f.goals = [...(f.z > -73 ? [{ x: 0, z: -73.4 }] : []), { x: 0, z: -79.6 }, to]; }); });
-      once('back', told.in && t > told.in + 1.2, () => { g.shut = true; g.sendBack('S09_hatch'); g.say('returned'); g.line('Mara', 'One piece, as lent. I don’t keep what isn’t mine.'); });
-      once('home', told.back && all.every(f => f.z < -79) && M.z < -79, () => { door.open = false; g.inside = true; g.say('slowdoor', { at: { x: 0, z: -74.7 } }); g.line('Dot', 'It’s warm. Is it allowed to be warm?'); });
-      once('sorted', told.home && t > told.home + 4, () => { g.line('Nim', 'Do we have to be sorted here?'); g.line('Mara', 'Nothing in here gets sorted. Sit down before you fall down.'); });
+      once('back', told.in && t > told.in + 2.6, () => { g.shut = true; g.sendBack('S09_hatch'); g.say('returned'); g.line('Mara', 'One piece, as lent. I don’t keep what isn’t mine.'); });
+      once('home', told.back && t > told.back + 3.4 && all.every(f => f.z < -79) && M.z < -79, () => { door.open = false; g.inside = true; g.say('slowdoor', { at: { x: 0, z: -74.7 } }); g.line('Dot', 'It’s warm. Is it allowed to be warm?'); });
+      once('sorted', told.home && t > told.home + 3.2, () => { g.line('Nim', 'Do we have to be sorted here?'); g.line('Mara', 'Nothing in here gets sorted. Sit down before you fall down.'); });
       once('tools', told.home && flat(p, g.friends.Tick) < 2.2, () => g.line('Tick', 'Forty-one spanners. All different. I love every one.'));
       once('pip', told.home && flat(p, g.pip) < 1.7, () => { g.pip.wave = true; g.line('Pip', 'She said come in. To us. Nobody ever says that to us.'); }); if (told.pip && t > told.pip + 3) g.pip.wave = false;
       return true;
     }
   },
-  near(g) { return g.room === 8 && g.told.home && !g.done && flat(g.p, SEAT) < 1.7 ? { id: 'sit', free: true, time: .7, at: SEAT, text: 'Hold E to sit down with everyone' } : null; },
-  use(g, id) { if (id !== 'sit' || g.done) return; for (const f of g.party) { f.y = 0; f.wave = false; } g.cast.Mara.pose = 'bow'; g.line('Mara', 'Take what you need. Leave enough to keep moving.'); g.ledger.leave(); g.done = true; g.say('won', { wait: 8 }); },
+  near(g) { return g.room === 8 && rested(g) && !g.done && flat(g.p, SEAT) < 1.7 ? { id: 'sit', free: true, time: .7, at: SEAT, text: 'Hold E to sit down with everyone' } : null; },
+  use(g, id) { if (id !== 'sit' || g.done) return; g.party.forEach((f, i) => { f.y = 0; f.wave = false; f.calm = i > 0; f.goals = [[{ x: 1, z: -85.7 }], [{ x: -.5, z: -86.9 }], [{ x: 4.5, z: -86 }], [{ x: 3.9, z: -88.3 }]][i]; }); g.cast.Mara.pose = 'bow'; g.line('Mara', 'Take what you need. Leave enough to keep moving.'); g.ledger.leave(); g.p.yaw = .35; g.done = true; g.say('won', { wait: 8 }); },
   goal(g) {
     const T = g.told, r = g.room - 6;
-    if (r === 0) return T.dark ? 'Go through the gate' : T.fuse ? `Break the lock boxes beside the coils while they rest: ${BOXES.filter(b => g.locks[b.id].broken).length} of 2` : T.crusher ? 'Break the Crusher. The coils pull it too' : T.magnet ? 'Break the Magnet' : 'Cross the channel while the coil rests';
-    if (r === 1) { const G = g.gantry; return G.dead ? T.gate ? 'Go through the big door' : 'It’s coming down' : !G.on ? 'Get ready' : G.open ? 'Hit the latch' : G.phase === 'B' && (G.pull || G.warn) ? 'Get a pillar between you and the magnet' : G.step?.do === 'sweep' ? 'Get off the marked lane' : G.step?.do === 'slam' ? 'Move out of the square' : 'Wait for it to stop, then hit the latch'; }
-    return T.home ? 'Sit down by the stove' : T.in ? 'Come in. Let the others through' : g.full('S09_hatch') ? 'Go through the hatch' : T.ask ? 'Lend the tray 1 piece to hold the hatch open' : T.meet ? 'Meet the worker' : g.p.z > GAP.z1 ? 'Dash across the conveyor' : 'Wait for the others';
+    if (r === 0) return T.dark ? 'Go through the gate' : T.fuse ? `Break the lock box by each coil: ${BOXES.filter(b => g.locks[b.id].broken).length} of 2` : T.crusher ? 'Break the Crusher' : T.magnet ? 'Break the Magnet' : 'Cross while the coil rests';
+    if (r === 1) { const G = g.gantry; return G.dead ? T.gate ? 'Go through the big door' : 'It’s coming down' : !G.on ? 'Get ready' : G.open ? 'Hit the latch' : G.phase === 'B' && (G.pull || G.warn) ? 'Get behind a pillar' : G.step?.do === 'sweep' ? 'Get off the marked lane' : G.step?.do === 'slam' ? 'Move out of the square' : 'Watch for the latch'; }
+    return rested(g) ? 'Sit down by the stove' : T.in ? 'Look round the workshop' : g.full('S09_hatch') ? 'Go through the hatch' : T.ask ? 'Lend the tray 1 piece' : T.meet ? 'Meet the worker' : g.p.z > GAP.z1 ? 'Dash across the conveyor' : 'Wait for the others';
   },
   hint(g) {
     const p = g.p, T = g.told, loose = g.ledger.pieces.some(q => q.mine && q.state === 'rest' && q.age > .6);
-    if (g.room === 6) { if (g.pulled || COILS.some(c => g.coil[c.id] === 'pull' && caught(g, c, p))) return 'Get behind a metal wall. It breaks the pull'; if (g.alive.some(e => e.kind === 'magnet' && e.state === 'warn')) return 'Step behind metal, hit it, or throw a piece at it with Q'; if (T.crusher && g.alive.some(e => e.kind === 'crusher') && g.t < T.crusher + 14) return 'Lead it into a lit channel. The coil will drag it off'; }
-    if (g.room === 7 && g.gantry.on && !loose) { const G = g.gantry; if (G.open) return 'The latch is open. Strike it now'; if (G.pull) return 'A pillar breaks the pull. So does a dash'; }
+    if (g.room === 6) { if (T.fuse && !T.dark && Object.values(g.locks).some(q => !q.broken && flat(q, p) < 5)) return 'Go in as the pull ends. You have about 3 seconds'; if (g.pulled || COILS.some(c => g.coil[c.id] === 'pull' && caught(g, c, p))) return 'Get behind a metal wall. It breaks the pull'; if (g.alive.some(e => e.kind === 'magnet' && e.state === 'warn')) return 'Step behind metal, hit it, or throw a piece at it with Q'; if (T.crusher && g.alive.some(e => e.kind === 'crusher') && g.t < T.crusher + 14) return 'Lead it into a lit channel. The coil will drag it off'; }
+    if (g.room === 7 && g.gantry.on && !loose) { const G = g.gantry; if (G.pull) return 'A pillar breaks the pull. So does a dash'; }
     if (g.room === 8 && p.z > GAP.z1 && p.z < GAP.z1 + 2.6) return 'Space to dash across'; return '';
   },
   task(g) { const G = g.gantry; return G && !G.dead ? [`The gantry: ${G.left} of ${GANTRY.bolts} bolts hold`, (G.left - 1 + Math.max(G.latch.hp, 0) / GANTRY.bolt) / GANTRY.bolts, 1] : null; },
-  end: { title: 'Somebody opened a door', text: g => `Five of you came through the magnetic floor, and all five are sitting in Mara’s workshop with body ${g.mass} of 10 between you and the cold. Outside, the shift is still running. In the morning she wants to show you who it runs for.` },
+  end: { title: 'Somebody opened a door', text: 'All five of you made it across the magnetic floor. Mara has a stove, a long bench and forty-one spanners. Outside, the shift is still running, and Mara wants to show you who it runs for.' },
 };
