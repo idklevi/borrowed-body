@@ -2,7 +2,7 @@
 
 You are Loose, a creature made of metal type. Every block in your body is matter you can use: grow heavy to smash a wall, throw off pieces to fit through a gap, or lend some to hold a door open for a friend.
 
-Chapter 1 is playable. It has three scenes and takes a few minutes. Seven more chapters are planned.
+Chapters 1 and 2 are playable. Each has three scenes and takes a few minutes. Six more chapters are planned.
 
 ## Play
 
@@ -37,18 +37,20 @@ npm test
 | Files | What they do |
 |---|---|
 | `src/matter.js`, `src/forms.js` | How much body you have, where every unit is, and what each size can do |
-| `src/game.js`, `src/level.js`, `src/walls.js` | The rules of the chapter. No graphics, so tests can run them |
+| `src/game.js`, `src/level.js`, `src/walls.js` | The rules and the layouts. No graphics, so tests can run them |
+| `src/chapter2.js` | What happens in the three scenes of Chapter 2 |
 | `src/campaign.js`, `src/story.js`, `src/saves.js` | All 24 planned scenes, what the story remembers, and saving |
 | `src/enemies.js`, `src/enemyBrain.js`, `src/dash.js` | Enemy behaviour and the dash |
 | `src/creature.js`, `src/robots.js`, `src/arena.js` | Loose, Pip, the machines, and the factory |
 | `src/glyph.js`, `src/fx.js`, `src/post.js` | Drawing everything with letters |
 | `src/main.js`, `index.html`, `src/notes.js` | Controls, camera, screen text and play notes |
-| `test/bot.js` | A scripted player that finishes the chapter by each route |
+| `test/bot.js` | A scripted player that finishes each chapter by several routes |
 
 ## Documents
 
 - [Phase 0 audit](docs/borrowed-body/phase-0-audit.md)
 - [Chapter 1: what is built and what is not](docs/borrowed-body/chapter-1.md)
+- [Chapter 2: what is built and what is not](docs/borrowed-body/chapter-2.md)
 - [The first test level](docs/borrowed-body/prototype.md)
 - [Playtest sheet](docs/borrowed-body/playtest.md)
 - [Credits](CREDITS.md)

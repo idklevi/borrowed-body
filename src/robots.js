@@ -21,11 +21,16 @@ function build(kind) {
     const red = light(0xd9553d); for (const s of [-1, 1]) { const leg = moving[s < 0 ? 'legL' : 'legR'] = new THREE.Group(); leg.position.set(s * .34, .75, 0); root.add(leg); add(leg, box(.24, .7, .3), dark, 0, -.32); add(leg, box(.36, .16, .52), steel, 0, -.67, .06); }
     add(root, box(1.05, .8, .62), steel, 0, 1.12); add(root, box(1.1, .1, .66), red, 0, .78); moving.eye = add(root, box(.5, .13, .06), light(0xffa040), 0, 1.24, .33);
     const arm = moving.arm = new THREE.Group(); arm.position.set(0, 1.35, 0); root.add(arm); for (const s of [-1, 1]) add(arm, box(.14, .16, 1.25), dark, s * .58, .05, .5); add(arm, box(1.36, .62, .72), steel, 0, .05, 1.25); add(arm, box(1.4, .14, .76), red, 0, -.24, 1.25);
+  } else if (kind === 'collector') {
+    const violet = light(0xb48cff); add(root, box(1.15, .14, 1.15), steel, 0, .34); add(root, box(1.2, .06, 1.2), violet, 0, .25); for (const x of [-.56, .56]) for (const z of [-.4, .4]) add(root, cyl(.22, .22, .12), dark, x, .22, z, 0, 0, Math.PI / 2);
+    for (const x of [-.5, .5]) for (const z of [-.5, .5]) add(root, box(.09, 1.15, .09), steel, x, .95, z); for (const x of [-.25, 0, .25]) add(root, box(.05, 1.1, .05), dark, x, .95, -.5); for (const s of [-.5, .5]) for (const z of [-.18, .18]) add(root, box(.05, 1.1, .05), dark, s, .95, z);
+    add(root, box(1.15, .12, 1.15), steel, 0, 1.55); add(root, box(.5, .22, .5), dark, 0, 1.7); moving.eye = add(root, box(.4, .13, .06), light(0xe2ccff), 0, 1.72, .27);
+    const arm = moving.arm = new THREE.Group(); arm.position.set(0, .8, .5); root.add(arm); for (const s of [-1, 1]) { const claw = moving[s < 0 ? 'clawL' : 'clawR'] = new THREE.Group(); claw.position.x = s * .42; arm.add(claw); add(claw, box(.12, .16, .75), steel, 0, 0, .35); add(claw, box(.34, .18, .13), violet, -s * .12, 0, .72); }
   } else {
     const violet = light(0xa78bfa), core = moving.arm = new THREE.Group(); core.position.y = .95; root.add(core); add(core, new THREE.TorusGeometry(.40, .15, 10, 22, Math.PI).rotateX(Math.PI / 2).rotateY(0), steel, 0, 0, -.05, 0, Math.PI, 0);
     for (const s of [-1, 1]) { add(core, box(.28, .28, .42), steel, s * .40, 0, .14); add(core, box(.30, .30, .16), s < 0 ? violet : light(0xf0ecff), s * .40, 0, .42); } moving.eye = add(core, new THREE.SphereGeometry(.13, 14, 10), light(0xcdb8ff), 0, 0, -.12); add(root, cyl(.1, .34, .3), dark, 0, .28); add(root, cyl(.36, .36, .08), violet, 0, .1);
   }
-  root.add(shadow(kind === 'crusher' ? 1.15 : .95));
+  root.add(shadow(kind === 'crusher' || kind === 'collector' ? 1.15 : .95));
   const mark = groundMark(kind === 'magnet' ? 0xa78bfa : 0xff5a34), rings = kind === 'magnet' ? [0, 1, 2].map(() => groundMark(0xa78bfa)) : [];
   let walk = 0, flash = 0, turn = 0, gone = 1;
   return { kind, root, marks: [mark, ...rings], hit() { flash = 1; },
@@ -36,6 +41,7 @@ function build(kind) {
       const K = KINDS[kind].rules, wind = e.state === 'windup' ? Math.min(e.t / K.windup, 1) : 0, shakeIt = e.state === 'stagger' || e.state === 'jam' ? Math.sin(t * 60) * .05 : 0; root.rotation.z = shakeIt; let heat = wind;
       if (kind === 'sweeper') { const to = wind ? -1.9 * ss(wind, 0, .7) : e.state === 'strike' ? -1.9 + 3.6 * Math.min(e.t / .14, 1) : e.state === 'recover' ? 1.7 * (1 - ss(e.t, .1, .6)) : Math.sin(t * 2 + e.pos.x) * .12; turn = damp(turn, to, e.state === 'strike' ? 60 : 16, dt); moving.arm.rotation.y = turn; root.position.y = Math.abs(Math.sin(walk * 9)) * .025; }
       if (kind === 'crusher') { const to = wind ? -.55 - 1.15 * ss(wind, 0, .75) : e.state === 'strike' ? .52 : e.state === 'recover' && e.t < .55 ? .52 : e.state === 'stagger' ? -.1 : -.55; turn = damp(turn, to, e.state === 'strike' ? 70 : 9, dt); moving.arm.rotation.x = turn; const s = Math.sin(walk * 3.4); moving.legL.rotation.x = s * .55; moving.legR.rotation.x = -s * .55; root.position.y = Math.abs(s) * .06; }
+      if (kind === 'collector') { const to = e.latched ? -.1 : wind ? .75 * ss(wind, 0, .7) : e.state === 'strike' ? -.35 : .35; turn = damp(turn, to, e.state === 'strike' || e.latched ? 26 : 9, dt); moving.clawL.rotation.y = -turn; moving.clawR.rotation.y = turn; moving.arm.position.z = .5 + (e.state === 'strike' ? .3 : 0) + (e.latched ? Math.sin(t * 9) * .07 : 0); root.position.y = Math.abs(Math.sin(walk * 7)) * .02; if (e.latched) { heat = .5 + Math.sin(t * 12) * .4; root.rotation.x = -.05 + Math.sin(t * 9) * .03; } else root.rotation.x = 0; }
       if (kind === 'magnet') { heat = e.state === 'warn' ? e.t / MAGNET.warn : e.pulling ? 1 : 0; moving.arm.position.y = .95 + Math.sin(t * 2.6) * .07; moving.arm.rotation.z = e.pulling ? Math.sin(t * 40) * .05 : 0; root.rotation.x = e.state === 'jam' ? .4 : 0;
         rings.forEach((r, i) => { const k = ((t * (e.pulling ? 1.1 : .55) + i / 3) % 1), on = e.pulling || e.state === 'warn'; r.show(on ? { x: e.pos.x, z: e.pos.z, r: e.pulling ? MAGNET.range * (1 - k) : MAGNET.range * k * heat + .4, fill: -1 } : null); }); }
       else mark.show(wind || e.state === 'strike' ? { x: e.pos.x, z: e.pos.z, r: K.reach + .1, fill: wind || 1, yaw: e.yaw, half: K.halfArc + .06 } : null);
@@ -45,7 +51,7 @@ function build(kind) {
 }
 /** Bodies are kept and reused, so nothing is built in the middle of a fight. */
 export function makeRobots(scene) {
-  const all = [], using = new Map(); for (const [kind, n] of [['sweeper', 6], ['crusher', 2], ['magnet', 2]]) for (let i = 0; i < n; i++) { const b = build(kind); all.push(b); scene.add(b.root, ...b.marks); b.hide(); }
+  const all = [], using = new Map(); for (const [kind, n] of [['sweeper', 6], ['crusher', 2], ['collector', 2], ['magnet', 2]]) for (let i = 0; i < n; i++) { const b = build(kind); all.push(b); scene.add(b.root, ...b.marks); b.hide(); }
   return { all, of: key => using.get(key),
     warm(on) { for (const b of all) { b.root.visible = on; b.marks.forEach(m => { m.visible = on; }); } },
     update(enemies, dt, t) { const keep = new Set(); for (const e of enemies) { keep.add(e); let b = using.get(e); if (!b) { b = all.find(q => q.kind === e.kind && ![...using.values()].includes(q)); if (!b) continue; using.set(e, b); b.start(e); } b.update(e, dt, t); } for (const [e, b] of using) if (!keep.has(e)) { b.hide(); using.delete(e); } } };

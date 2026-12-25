@@ -1,10 +1,11 @@
-// The factory's tools. Sweeper and Crusher use EnemyBrain; the Magnet has its own rules.
+// The factory's tools. Sweeper, Crusher and Collector use EnemyBrain; the Magnet has its own rules.
 import { EnemyBrain, RULES, wrap } from './enemyBrain.js';
 import { sees } from './walls.js';
 
 export const KINDS = {
   sweeper: { rules: { ...RULES, hp: 2.6, speed: 2.3, notice: 99, windup: .55, recover: .7, radius: .45, hold: 3, poise: 0 }, damage: 18 },
   crusher: { rules: { ...RULES, hp: 7, speed: 1.35, notice: 99, turn: 3.5, windup: .85, strike: .12, recover: 1.15, attackFrom: 2, reach: 2.3, halfArc: .62, lunge: 0, commit: 9, maxChain: 2, stagger: .6, knock: 2.5, radius: .6, hold: 3.6, poise: 2 }, damage: 34 },
+  collector: { rules: { ...RULES, hp: 4.5, speed: 2.0, notice: 99, turn: 4, windup: .65, strike: .14, recover: .9, attackFrom: 1.6, reach: 1.7, halfArc: .7, lunge: 2, commit: .3, stagger: .55, knock: 5, radius: .6, hold: 3, poise: 1 }, damage: 14 },
   magnet:  { hp: 4, radius: .5, damage: 14 },
 };
 export const MAGNET = { near: 4, far: 6, speed: 1.7, range: 8.5, warn: .9, pull: 2.0, take: 1.1, recover: 1.5, jam: 1.8, force: 3.1 };

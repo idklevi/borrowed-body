@@ -1,4 +1,4 @@
-// All 24 scenes as data. Chapter 1 is playable; the rest are the plan each later chapter is built from.
+// All 24 scenes as data. Chapters 1 and 2 are playable; the rest are the plan each later chapter is built from.
 // caches: guaranteed matter. drops: matter from robots. trays: units lent at the same time. spare: matter kept for the retrofit.
 const S = (id, chapter, name, goal, o) => ({ id, chapter, name, goal, caches: {}, drops: {}, trays: {}, spare: {}, rescues: [], sets: [], robots: [], built: false, ...o });
 export const CHAPTERS = ['Reject Bin', 'The Sorters', 'The Magnetic Floor', 'The Useful Ones', 'The Spare Matter', 'The Loading Docks', 'The Control Wing', 'The Final Impression'];
@@ -6,9 +6,9 @@ export const SCENES = [
   S('S01', 1, 'The conveyor wakes', 'Get Pip through the shutter', { built: true, caches: { S01_cache: 2 }, drops: { S01_sweeper: 1 }, trays: { S01_shutter: 1 }, robots: ['sweeper'], music: 'M01' }),
   S('S02', 1, 'The reject chute', 'Cross the chute', { built: true, checkpoint: 'CP01', rescues: ['Pip'], caches: { S02_cache: 2 }, drops: { S02_crusher: 1 }, trays: { S02_catcher: 1 }, robots: ['sweeper', 'crusher'], music: 'M02' }),
   S('S03', 1, 'The service lift', 'Bring the lift down', { built: true, checkpoint: 'CP01b', caches: { S03_cache: 1 }, trays: { S03_left: 1, S03_right: 1 }, robots: ['sweeper', 'crusher'], music: 'M02' }),
-  S('S04', 2, 'The cabinets', 'Free Tick and Nim', { checkpoint: 'CP02', caches: { S04_cache: 2 }, drops: { S04_collector: 1 }, rescues: ['Tick', 'Nim'], robots: ['sweeper', 'collector'], music: 'M03' }),
-  S('S05', 2, 'The splitting line', 'Hold the bridge', { checkpoint: 'CP03', caches: { S05_cache: 2 }, drops: { S05_crusher: 2 }, trays: { S05_bridge: 2 }, robots: ['crusher', 'sweeper'], music: 'M04' }),
-  S('S06', 2, 'The stocking room', 'Free Dot', { caches: { S06_cache: 1 }, trays: { S06_shelf: 1 }, spare: { RC01: 2 }, rescues: ['Dot'], robots: ['collector', 'sweeper'], music: 'M04' }),
+  S('S04', 2, 'The cabinets', 'Free Tick and Nim', { built: true, checkpoint: 'CP02', caches: { S04_cache: 2 }, drops: { S04_collector: 1 }, rescues: ['Tick', 'Nim'], robots: ['sweeper', 'collector'], music: 'M03' }),
+  S('S05', 2, 'The splitting line', 'Hold the bridge', { built: true, checkpoint: 'CP03', caches: { S05_cache: 2 }, drops: { S05_crusher: 1 }, trays: { S05_bridge: 2 }, robots: ['crusher', 'sweeper'], music: 'M04' }),
+  S('S06', 2, 'The stocking room', 'Free Dot', { built: true, checkpoint: 'CP03b', caches: { S06_cache: 1 }, trays: { S06_shelf: 1 }, spare: { RC01: 2 }, rescues: ['Dot'], robots: ['collector', 'sweeper'], music: 'M04' }),
   S('S07', 3, 'The pull test', 'Get past the Magnet', { checkpoint: 'CP04', caches: { S07_cache: 1 }, drops: { S07_magnet: 1 }, robots: ['magnet', 'crusher'], music: 'M06' }),
   S('S08', 3, 'The gantry', 'Break the gantry’s latch', { checkpoint: 'CP05', caches: { S08_cache: 2 }, robots: ['gantry', 'sweeper'], music: 'M07' }),
   S('S09', 3, 'Behind the wall', 'Open the hatch', { checkpoint: 'CP06', trays: { S09_hatch: 1 }, music: 'M05' }),

@@ -7,7 +7,7 @@ import { failed, loaded } from './loading.js';
 import { MAX } from './matter.js';
 import { FORMS } from './forms.js';
 import { Game, R } from './game.js';
-import { SPOTS, TRAYS } from './level.js';
+import { NOOK, SPOTS } from './level.js';
 import { makeSaves } from './saves.js';
 import { makeArena } from './arena.js';
 import { makeRobots } from './robots.js';
@@ -22,10 +22,11 @@ const scene = new THREE.Scene(); scene.background = G.uAir.value; const camera =
 function resize() { renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
-const game = new Game(), sound = await loadSound().catch(e => { failed(e); throw e; }), arena = makeArena(game), robots = makeRobots(scene), field = blockField(1600);
+const game = new Game(), sound = await loadSound().catch(e => { failed(e); throw e; }), arena = makeArena(), robots = makeRobots(scene), field = blockField(2400);
 const loose = new Creature({ color: 0x2f9d96, pale: 0xe9e2c8, core: 0x9dfbe4, size: .165 }), pip = new Creature({ color: 0xe0a24a, pale: 0xf6e6bd, core: 0xffe08a, size: .105, kind: 'pip' });
-const bursts = { type: letterBurst(1500, 'type'), steel: letterBurst(3000, 'ink') }, slamMark = groundMark(0x8ff0dd), askMark = groundMark(0x8ff0dd), dust = drift({ count: 150, color: 0xd8c8a0, size: .07, fall: .16, box: [24, 5, 24] });
-scene.add(arena.root, field, loose.group, pip.group, ...Object.values(bursts), slamMark, askMark, dust);
+const friends = { Tick: new Creature({ color: 0xc8684a, pale: 0xf3d8bd, core: 0xffc09a, size: .084, kind: 'tick' }), Nim: new Creature({ color: 0x7d8fd0, pale: 0xdfe4f6, core: 0xc9d8ff, size: .078, kind: 'nim' }), Dot: new Creature({ color: 0xd98aa6, pale: 0xf8dfe6, core: 0xffd0e0, size: .082, kind: 'dot' }) }, MASS = { Tick: 5, Nim: 5, Dot: 3 };
+const bursts = { type: letterBurst(1500, 'type'), steel: letterBurst(3000, 'ink') }, slamMark = groundMark(0x8ff0dd), askMark = groundMark(0x8ff0dd), grabMark = groundMark(0xb48cff), dust = drift({ count: 150, color: 0xd8c8a0, size: .07, fall: .16, box: [24, 5, 24] });
+scene.add(arena.root, field, loose.group, pip.group, ...Object.values(friends).map(f => f.group), ...Object.values(bursts), slamMark, askMark, grabMark, dust);
 const GOLD = new THREE.Color(0xf0c96a), MINE = new THREE.Color(0x58c4b8), notes = makeNotes(game);
 
 // ───────── controls ─────────
@@ -36,12 +37,15 @@ function keep() { saves.keep(prefs); }
 function detail(d) { prefs.detail = d in DETAIL ? d : 'normal'; renderer.setPixelRatio(Math.min(devicePixelRatio, DETAIL[prefs.detail])); dust.visible = prefs.detail !== 'low'; resize(); }
 /** Carry on from the save, if there is one. */
 function carryOn() { if (mode !== 'title') return; if (saved) { game.resume(saved); learnt.move = 1; views(); } begin(); }
+/** Straight to Chapter 2, for anyone who has finished Chapter 1. */
+function skip() { if (mode !== 'title') return; game.startAt(3); learnt.move = 1; views(); begin(); }
+function onward() { if (mode !== 'end' || !game.more) return; game.advance(); views(); show('end', false); mode = 'play'; lines.length = 0; hushFor = 0; endIn = -1; document.activeElement?.blur(); }
 function begin() { if (mode !== 'title') return; mode = 'play'; sound.unlock(); show('title', false); document.activeElement?.blur(); }
 function pause(on) { if (on ? mode !== 'play' : mode !== 'pause') return; mode = on ? 'pause' : 'play'; show('pause', on); for (const k in keys) keys[k] = 0; if (on) $('resume').focus(); else document.activeElement?.blur(); }
 function again() { saves.clear(); game.reset(); views(); show('end', false); show('pause', false); mode = 'play'; lines.length = 0; hushFor = 0; endIn = -1; document.activeElement?.blur(); }
 function back() { game.retry(); lines.length = 0; hushFor = 0; if (mode === 'pause') pause(false); }
-function views() { for (const c of [loose, pip]) c.clear(); shot.x = game.p.x * .9; shot.z = game.p.z - 2.2; }
-$('resume').onclick = () => pause(false); $('room').onclick = back; $('all').onclick = $('more').onclick = again;
+function views() { for (const c of [loose, pip, ...Object.values(friends)]) c.clear(); shot.x = game.p.x * .9; shot.z = game.p.z - 2.2; }
+$('resume').onclick = () => pause(false); $('room').onclick = back; $('all').onclick = $('more').onclick = again; $('next').onclick = onward; $('skip').onclick = skip;
 $('go').onclick = saved ? carryOn : begin; $('new').hidden = !saved; if (saved) { $('go').textContent = 'Continue'; $('where').textContent = `Saved at: ${SCENES[saved.room].name}`; } $('new').onclick = () => { if (!$('new').dataset.sure) { $('new').dataset.sure = 1; $('new').textContent = 'Erase the save and start over?'; return; } saves.clear(); begin(); };
 shaking = !!prefs.shake; game.gentle = !!prefs.gentle; if (!prefs.sound !== sound.muted) sound.toggleMute(); detail(prefs.detail); $('gentle').checked = game.gentle; $('shake').checked = shaking; $('sound').checked = !sound.muted; $('detail').value = prefs.detail;
 $('gentle').onchange = e => { prefs.gentle = game.gentle = e.target.checked; keep(); }; $('shake').onchange = e => { prefs.shake = shaking = e.target.checked; keep(); }; $('sound').onchange = () => { sound.toggleMute(); prefs.sound = !sound.muted; keep(); }; $('detail').onchange = e => { detail(e.target.value); keep(); };
@@ -61,7 +65,7 @@ document.addEventListener('visibilitychange', () => sound.sleep(document.hidden)
 // ───────── words on screen ─────────
 let hushFor = 0, noteFor = 0, last = {}, endIn = -1, deadFor = 0; const set = (id, s) => { if (last[id] !== s) $(id).textContent = last[id] = s; };
 const tell = (text, time = 3) => { set('note', text); noteFor = time; };
-const TINT = { Pip: '#ffd88a' };
+const TINT = { Pip: '#ffd88a', Tick: '#ff9d7a', Nim: '#b9c6ff', Dot: '#ffb3cb' };
 function speech(dt) {
   hushFor -= dt; if (hushFor <= 0) { const l = lines.shift(); if (l) { $('line').style.color = TINT[l.who]; set('line', `${l.who}: ${l.text}`); hushFor = 1.6 + l.text.length * .045; } else set('line', ''); }
   noteFor -= dt; if (noteFor <= 0) set('note', '');
@@ -75,6 +79,8 @@ function hint() {
   if (g.room === 1 && p.z > -26 && !g.bridge.open) return g.ledger.pieces.some(q => q.mine && q.state === 'rest') ? 'R calls your pieces back' : 'Face the far tray and tap Q to throw a piece of yourself';
   if (g.room === 1 && p.z < -31 && g.tray('S02_catcher').held && !g.alive.some(e => Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 4)) return 'R calls your piece back from the tray';
   if (g.room === 1 && p.z > -43.6 && p.form !== 'light' && Math.hypot(p.x + 8, p.z + 42.8) < 2.4) return 'Too wide. Tap or hold Q to throw off pieces';
+  if (g.alive.some(e => e.latched)) return 'Strike the Collector to loosen its grip, or throw a piece at it';
+  if (g.room === 5 && !g.ledger.sources.RC01 && p.form !== 'light' && Math.hypot(p.x - NOOK.x, p.z - NOOK.z0) < 1.5) return 'Too wide. Tap Q until you are light, then slip in';
   if (g.ledger.pieces.some(q => q.mine && q.state === 'rest' && q.age > .6) && (s.calls < 3 || g.told.past) && !(g.room === 1 && p.z > -45.2 && Math.abs(p.x + 8) < 2.6)) return 'R calls your pieces back';
   return '';
 }
@@ -83,7 +89,7 @@ function hint() {
 let shake = 0, freeze = 0, slamFor = 0, swingCut = 0, flash = 0; const at = new THREE.Vector3(), slamAt = { x: 0, z: 0 };
 const spray = (set_, p, o) => bursts[set_].emit({ point: v => v.set(p.x + (Math.random() - .5) * (o.wide ?? .5), (p.y ?? .5) + (Math.random() - .5) * .5, p.z + (Math.random() - .5) * (o.wide ?? .5)), ...o }), away = (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { x: (b.x - a.x) / d, z: (b.z - a.z) / d }; };
 const ON = {
-  line: e => lines.push(e), enter: e => { if (e.room) { sound.play('restart'); tell(e.lost ? 'Saved. You could not carry everything' : 'Saved', 2); saves.write(game.saved); } }, retry: () => { sound.play('restart'); views(); },
+  line: e => lines.push(e), enter: e => { if (e.room) { sound.play('restart'); tell(e.lost ? 'Saved. You could not carry everything' : 'Saved', 2); saves.write(game.saved); } }, retry: () => { sound.play('restart'); views(); lines.length = 0; hushFor = 0; },
   slammed: e => { sound.play('slam', e.at); shake = Math.max(shake, .4); }, press: e => { sound.play('slam', e.at); if (Math.hypot(e.at.x - game.p.x, e.at.z - game.p.z) < 7) shake = Math.max(shake, .35); spray('steel', { ...e.at, y: .2 }, { n: 40, color: 0xc9b98f, wide: 2.6, up: 2, spread: 2 }); }, bridge: e => { sound.play(e.out ? 'bossWarn' : 'bossSwing', e.at); }, caught: e => { sound.play('stagger', e.at); sound.play('ready'); spray('type', { ...e.at, y: .6 }, { n: 40, color: 0x8ff0dd, up: 4 }); }, spawn: e => sound.play('form', e.at), door: e => sound.play('stagger', e.at),
   dash: () => { sound.play('dash'); learnt.dash = 1; }, swing: e => { sound.play(e.heavy ? 'bossSwing' : 'swing'); },
   hit: e => { learnt.hit = 1; const k = e.power === 2 && e.how === 'hit'; sound.play('hit', e.at); freeze = k ? .065 : e.how === 'hit' ? .035 : .015; shake = Math.max(shake, k ? .5 : .22); spray('steel', e.at, { n: k ? 60 : 26, color: 0xffa860, dir: away(e.from, e.at), push: 5, up: 3 }); for (const [q, b] of seenBots()) if (q.key === e.key) b.hit(); },
@@ -94,7 +100,9 @@ const ON = {
   absorb: e => { sound.play('hit'); sound.play('ready'); loose.feed(e.at, e.n); flash = .5; }, form: e => { sound.play(e.form === 'heavy' ? 'stepBoss' : 'ready'); if (e.grow) loose.bump(-.14); pop = 1; },
   chip: e => { sound.play(e.heavy ? 'slam' : 'hit', e.at); freeze = .04; shake = .4; arena.chip(); spray('steel', { ...e.at, y: .9 }, { n: 50, color: 0xffb060, up: 3 }); }, broke: e => { sound.play('kill', e.at); shake = 1; spray('steel', { ...e.at, y: .8 }, { n: 420, color: 0xc89a68, wide: 2.6, up: 5, spread: 3.4, life: 1.8 }); },
   squeezed: () => tell('Through. Now call yourself back together', 3), lend: e => { sound.play('stagger', e.at); gifts.push({ from: { ...e.from, y: .8 }, to: { ...e.at, y: .6 }, t: 0, n: 1 }); }, knocked: e => { sound.play('hurt', e.at); tell('They knocked a piece out of the tray!', 2.4); shake = .4; }, lift: () => sound.play('toll'),
-  hurt: e => { sound.play('hurt'); shake = .7; freeze = .06; flash = 1; spray('type', { ...e.at, y: .7 }, { n: 34, color: 0x6fd8cb, up: 3, push: 3 }); }, died: e => { sound.play('death'); shake = .9; freeze = .1; spray('type', { ...e.at, y: .7 }, { n: 260, color: 0x6fd8cb, up: 4, wide: .8, spread: 2.6, life: 2 }); }, won: () => { sound.play('win'); endIn = 6; },
+  hurt: e => { sound.play('hurt'); shake = .7; freeze = .06; flash = 1; spray('type', { ...e.at, y: .7 }, { n: 34, color: 0x6fd8cb, up: 3, push: 3 }); }, died: e => { sound.play('death'); shake = .9; freeze = .1; spray('type', { ...e.at, y: .7 }, { n: 260, color: 0x6fd8cb, up: 4, wide: .8, spread: 2.6, life: 2 }); }, grabbing: e => { sound.play('bossWarn', e.at); tell('The Collector has the cage!', 1.8); }, taken: e => { sound.play('death'); shake = .5; tell('It took the cage. Try again', 2); }, freed: e => { sound.play('stagger', e.at); sound.play('ready'); spray('type', { ...e.at, y: 1 }, { n: 70, color: 0xffd88a, up: 4, wide: 1.2 }); },
+  rescued: e => { sound.play('ready'); tell(`${e.who} is safe`, 2.2); spray('type', { ...e.at, y: .6 }, { n: 40, color: 0x7be0b0, up: 4 }); }, banked: e => { sound.play('toll'); tell(`Set aside for repairs: ${e.have} of ${e.need}`, 3); spray('type', { ...e.at, y: .8 }, { n: 40, color: 0xd9cc9c, up: 4 }); },
+  won: () => { sound.play('win'); endIn = 6; },
 };
 const gifts = [], shot = { x: game.p.x + 1.7, z: game.p.z - .6, back: 4.6, high: 1.9, aim: .35 }; let pop = 0; const bots = new Map(); const seenBots = () => bots;
 
@@ -112,12 +120,18 @@ function step(real) {
   arena.update(game, dt, t); robots.update(game.enemies, dt, t); field.begin(); const ride = game.done ? Math.max(arena.liftY, 0) : 0; flash = damp(flash, 0, 10, dt);
   strode += p.speed * dt || 0; if (strode > 1.25 && !game.dash.active) { strode = 0; sound.play(p.form === 'heavy' ? 'stepBoss' : 'stepStone'); }
   loose.update(seen, field, { x: p.x, z: p.z, y: ride, yaw: p.yaw, mass: game.mass, form: p.form, speed: p.speed ?? 0, swing: p.swing >= 0 ? p.swing / p.dur : -1, cut: p.cut, dash: game.dash.active, dead: game.dead, gone: game.dead && deadFor > .5, dim: game.dead ? .3 : 1, flash: flash * .8 + (game.vitals.safe > 0 && !game.dead ? .25 + .25 * Math.sin(t * 40) : 0) });
-  const P = game.pip, near0 = P.state === 'near', onLift = P.z < -76 && (game.dock.open || game.done), pp = near0 ? { ...SPOTS.pip, y: 0 } : { x: P.x, z: P.z, y: onLift ? ride : 0 };
+  const P = game.pip, near0 = P.state === 'near', onLift = game.chapter === 1 && P.z < -76 && (game.dock.open || game.done), pp = near0 ? { ...SPOTS.pip, y: 0 } : { x: P.x, z: P.z, y: onLift ? ride : 0 };
   pip.update(seen, field, { ...pp, yaw: near0 ? Math.atan2(p.x - pp.x, p.z - pp.z) : P.yaw ?? 0, mass: 3, form: 'light', speed: P.moving ? 3 : 0, wave: game.done || (near0 && t % 6 < 1.4) });
+  for (const who in friends) {
+    const f = game.friends[who], c = friends[who]; if (!f) { c.group.visible = false; continue; }
+    if (f.state === 'caged') { const K = game.captive, i = K.who.indexOf(who), x = K.at.x + (K.who.length > 1 ? (i ? .34 : -.34) : 0), scared = K.grab > .02; c.update(seen, field, { x: x + (scared ? Math.sin(t * 34 + i) * .02 : 0), z: K.at.z + .1, y: arena.cage(K.id) + .12, yaw: Math.atan2(p.x - x, p.z - K.at.z), mass: MASS[who], form: 'light', speed: 0, wave: !scared && (t + i) % 5 < 1.6, curl: scared ? .8 : 0 }); }
+    else c.update(seen, field, { x: f.x, z: f.z, y: 0, yaw: f.yaw ?? 0, mass: MASS[who], form: 'light', speed: f.moving ? 3 : 0, wave: game.done });
+  }
   for (const q of game.ledger.pieces) clump(field, { ...q, color: q.mine ? MINE : GOLD,  spin: q.state === 'rest' ? (q.mine ? 0 : t * .5) : t * 14, glow: q.mine ? .10 : .22 + Math.sin(t * 4) * .1, seed: q.id, flat: q.state === 'rest' ? 1 : 0 });
   for (const s of game.trays) for (let i = 0; i < s.held; i++) clump(field, { x: s.x + (s.need > 1 ? (i ? .22 : -.22) : 0), y: .45, z: s.z, color: MINE, size: .16, spin: i, glow: .4, flat: 1, seed: i });
   for (const g of [...gifts]) { g.t += dt * 2.6; if (g.t < 0) continue; const u = Math.min(g.t, 1); clump(field, { x: g.from.x + (g.to.x - g.from.x) * u, y: g.from.y + (g.to.y - g.from.y) * u + Math.sin(u * Math.PI) * 1.1, z: g.from.z + (g.to.z - g.from.z) * u, color: MINE, spin: t * 10, glow: .5 }); if (u === 1) gifts.splice(gifts.indexOf(g), 1); }
-  field.end(); slamFor -= dt; const ask = game.near?.id === 'lever' ? null : game.trays.filter(s => s.held < s.need).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; askMark.show(ask ? { x: ask.x, z: ask.z, r: (ask.far ? 1.1 : 1.9) + Math.sin(t * 3) * .05, fill: game.near ? game.hold / game.near.time : -1 } : null); slamMark.show(slamFor > 0 ? { ...slamAt, r: 1.5 * (1 - slamFor / .28) + .3, fill: -1 } : null);
+  field.end(); slamFor -= dt; const cap = game.captive; grabMark.show(cap && !cap.open && cap.grab > .02 && !cap.gone ? { x: cap.at.x, z: cap.at.z, r: 1.7, fill: cap.grab } : null);
+  const ask = game.near?.id === 'lever' ? null : game.trays.filter(s => s.held < s.need).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; askMark.show(ask ? { x: ask.x, z: ask.z, r: (ask.far ? 1.1 : 1.9) + Math.sin(t * 3) * .05, fill: game.near ? game.hold / game.near.time : -1 } : null); slamMark.show(slamFor > 0 ? { ...slamAt, r: 1.5 * (1 - slamFor / .28) + .3, fill: -1 } : null);
 
   G.uFire.value.copy(loose.heart); G.uPlayer.value.set(p.x, 0, p.z); sound.ear.x = p.x; sound.ear.z = p.z;
   // The camera looks out across the hall, not down into a box. It leans toward where the way goes on
@@ -131,17 +145,20 @@ function hudStep(real) {
   $('hp').style.width = `${hp * 100}%`; $('hp').classList.toggle('low', hp < .35); if (last.hpv !== g.vitals.hp) { last.hpv = g.vitals.hp; $('health').setAttribute('aria-valuenow', Math.round(hp * 100)); }
   if (last.mass !== g.mass) { last.mass = g.mass; [...cells.children].forEach((c, i) => c.classList.toggle('on', i < g.mass)); cells.setAttribute('aria-label', `Body ${g.mass} of ${MAX}`); } set('shape', FORMS[g.p.form].name); pop = damp(pop, 0, 4, real); $('shape').style.transform = `scale(${1 + pop * .5})`; $('body').dataset.form = g.p.form;
   set('goal', g.goal); set('hint', mode === 'play' ? hint() : ''); $('hold').style.width = g.near ? `${g.hold / g.near.time * 100}%` : '0'; $('holdbar').classList.toggle('off', !g.near || g.hold === 0);
-  const both = g.full('S03_left') && g.full('S03_right'), bar = g.room === 2 && !g.done && g.lift < 1 && (g.lift > 0 || both) ? [both ? 'The lift is coming down' : 'Stopped: a tray is empty', g.lift] : null; $('task').classList.toggle('off', !bar); if (bar) { set('taskname', bar[0]); $('taskbar').style.width = `${bar[1] * 100}%`; }
+  const both = g.full('S03_left') && g.full('S03_right'), cage = g.captive, bar = cage && !cage.open && cage.grab > .02 ? ['The Collector is taking the cage', cage.grab, 1] : g.room === 4 && !g.told.locked && g.crank > 0 ? [g.full('S05_bridge') ? 'The bridge is coming out' : 'Slipping back: the tray needs 2 pieces', g.crank] : g.room === 5 && cage.up > 0 && (cage.up < 1 || g.full('S06_shelf')) ? [g.full('S06_shelf') ? 'The shelf is coming down' : 'Stopped: the tray is empty', 1 - cage.up] : g.room === 2 && !g.done && g.lift < 1 && (g.lift > 0 || both) ? [both ? 'The lift is coming down' : 'Stopped: a tray is empty', g.lift] : null; $('task').classList.toggle('off', !bar); if (bar) { set('taskname', bar[0]); $('taskbar').style.width = `${bar[1] * 100}%`; $('taskbar').classList.toggle('bad', !!bar[2]); }
   set('over', g.dead ? 'You came apart' : ''); set('oversmall', g.dead ? 'Any key to pull yourself together' : '');
 }
 function finish() {
-  mode = 'end'; saves.clear(); const s = game.stats, m = Math.floor(s.time / 60), sec = String(Math.floor(s.time % 60)).padStart(2, '0');
-  $('endtitle').textContent = 'You got Pip out of the reject bin'; $('endtext').textContent = 'Above you are the cabinets, and more rejects like Pip. That is Chapter 2.';
-  $('score').textContent = `${m}:${sec} · ${s.retries} ${s.retries === 1 ? 'retry' : 'retries'} · left with ${game.mass} of ${MAX}`; $('copy').textContent = 'Copy play notes'; $('notes').value = notes.text(); show('end', true); $('more').focus();
+  const two = game.chapter === 2, s = game.stats, m = Math.floor(s.time / 60), sec = String(Math.floor(s.time % 60)).padStart(2, '0'); mode = 'end';
+  if (game.more) saves.write({ ...game.snapshot(), room: game.room + 1 }); else saves.clear();                   // closing the page here must not lose the next chapter
+  $('endtitle').textContent = two ? 'Tick, Nim and Dot are out' : 'You got Pip out of the reject bin';
+  $('endtext').textContent = two ? `Four of the six rejects are free. ${game.ledger.reserve ? 'You also set metal aside for repairs.' : 'There was spare metal in the stockroom. You will get another chance at it later.'} The old repair route goes down to the magnetic floor. That is Chapter 3.` : 'The lift stops at the cabinets, where more rejects like Pip are locked up.';
+  $('next').hidden = !game.more; $('more').classList.toggle('plain', game.more);
+  $('score').textContent = `${m}:${sec} · ${s.retries} ${s.retries === 1 ? 'retry' : 'retries'} · left with ${game.mass} of ${MAX}`; $('copy').textContent = 'Copy play notes'; $('notes').value = notes.text(); show('end', true); $(game.more ? 'next' : 'more').focus();
 }
 let then = performance.now(), held = false; const frame = now => { const dt = Math.min((now - then) / 1000, .05); then = now; if (!held) { step(dt); composer.render(); } requestAnimationFrame(frame); };
-robots.warm(true); step(1 / 60); robots.warm(true); slamMark.visible = askMark.visible = true; composer.render(); robots.warm(false); slamMark.visible = askMark.visible = false; step(1 / 60); composer.render(); loaded(); $('go').focus({ preventScroll: true }); requestAnimationFrame(frame);
+robots.warm(true); step(1 / 60); robots.warm(true); arena.warm(true); slamMark.visible = askMark.visible = grabMark.visible = true; composer.render(); robots.warm(false); slamMark.visible = askMark.visible = grabMark.visible = false; step(1 / 60); composer.render(); loaded(); $('go').focus({ preventScroll: true }); requestAnimationFrame(frame);
 
 // For testing: __dbg.hold(), __dbg.step(1/60), __dbg.bench()
-window.__dbg = { game, keys, want, step, begin, again, back, notes, sound, renderer, camera, robots, loose, field, get mode() { return mode; }, hold: (v = true) => { held = v; then = performance.now(); }, render: () => composer.render(),
+window.__dbg = { game, friends, skip, onward, arena, keys, want, step, begin, again, back, notes, sound, renderer, camera, robots, loose, field, get mode() { return mode; }, hold: (v = true) => { held = v; then = performance.now(); }, render: () => composer.render(),
   bench(n = 40) { const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now(); for (let i = 0; i < n; i++) composer.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t0) / n; } };

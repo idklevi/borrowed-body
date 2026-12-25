@@ -5,7 +5,7 @@ Built on 25 December 2026. The developer played the first test level, said it fe
 ## Gates
 
 - **Gate 1 (is it fun?)** was passed by the developer's decision. No outside player has tested the game, so the targets in the [playtest sheet](playtest.md) are still unmet.
-- **Gate 2 (does it look right?)** and **Gate 3 (is Chapter 1 paced well?)** are open. Both need the developer to play this version.
+- **Gate 2 (does it look right?)** and **Gate 3 (is Chapter 1 paced well?)** were passed when the developer was asked to approve them and replied "Start Chapter 2". They gave no notes on the look or the pace, and no timed run of this version is on record.
 
 ## What changed after the first play
 
@@ -26,7 +26,7 @@ Built on 25 December 2026. The developer played the first test level, said it fe
 | Phase | Done | Not done |
 |---|---|---|
 | 3. Art | Open factory, three deck colours, low/normal/high picture detail | Mara, Gauge and the Ring Press, which are needed from Chapter 3. The letters use a system font, because downloading JetBrains Mono needs approval. There is no asset register, because no outside assets are used |
-| 4. Framework | All 24 scenes as checked data, saves with Continue, rescue count, permanent reserve, rules for the three endings | Chapters 2 to 8 are plans in `src/campaign.js`. They cannot be played |
+| 4. Framework | All 24 scenes as checked data, saves with Continue, rescue count, permanent reserve, rules for the three endings | Chapters 3 to 8 are plans in `src/campaign.js`. They cannot be played. Chapter 2 now has [its own page](chapter-2.md) |
 | 5. Chapter 1 | All three scenes, playable from start to finish | Music. Average time for a real player |
 
 ## Where it differs from the bible

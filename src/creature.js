@@ -11,19 +11,22 @@ const SHAPE = {                                          // tall: height over wi
   heavy:    { tall: .96,  low: .52, top: .80, arm: .225, foot: .045, reach: 1.06, lean: .22, stance: .5, bend: .55 },
   pip:      { tall: 1.0,  low: .80, top: .70, arm: .15,  foot: .055, reach: .92, lean: .04, stance: .5, bend: .7 },
   dot:      { tall: .98,  low: .78, top: .80, arm: .08,  foot: .070, reach: .7, lean: .02, stance: .5, bend: .4 },
+  tick:     { tall: 1.42, low: 1.0, top: 1.0, arm: .085, foot: .050, reach: .62, lean: .06, stance: .62, bend: .9, square: 1 },
+  nim:      { tall: 2.05, low: .50, top: .34, arm: .055, foot: .045, reach: .50, lean: .0, stance: .34, bend: 1.0, curve: 1.25 },
 };
 const DEEP = .84, Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0);
 const profile = (S, u) => u < .62 ? lerp(S.low, 1, ss(u, 0, .62)) : lerp(1, S.top, ss(u, .62, 1));
 
 /** Stack a trunk of radius R in rows, leaving an opening for the core. */
 function trunk(S, R, s, eye) {
-  const out = [], H = R * 2 * S.tall, rows = Math.max(Math.round(H / s), 1), eyeY = H * .60;
+  const out = [], H = R * 2 * S.tall, rows = Math.max(Math.round(H / s), 1), eyeY = H * .60, arc = u => (S.curve ?? 0) * R * (2 * u - 1) ** 2;                               // a crescent bends to one side at both ends
+ 
   for (let i = 0; i < rows; i++) {
     const y = (i + .5) / rows * H, r = R * profile(S, (i + .5) / rows), k = Math.max(Math.round(Math.PI * 2 * r * .93 / s), 3);
-    for (let j = 0; j < k; j++) { const a = (j + (i % 2) / 2) / k * Math.PI * 2, x = Math.sin(a) * r, z = Math.cos(a) * r * DEEP; if (z > 0 && Math.hypot(x, y - eyeY) < eye + s * .42) continue; out.push({ x, y, z, nx: Math.sin(a), ny: 0, nz: Math.cos(a) }); }
+    for (let j = 0; j < k; j++) { const a = (j + (i % 2) / 2) / k * Math.PI * 2, sq = S.square ? 1 + (1 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) - 1) * S.square : 1, x = Math.sin(a) * r * sq + arc((i + .5) / rows), z = Math.cos(a) * r * DEEP * sq; if (z > 0 && Math.hypot(x, y - eyeY) < eye + s * .42) continue; out.push({ x, y, z, nx: Math.sin(a), ny: 0, nz: Math.cos(a) }); }
   }
   const top = R * S.top, hole = Math.max(top * .40, s * .62);                                                          // a rounded lid, open in the middle so the core shines out of the top
-  for (let r = top - s * .45, up = .22; r > hole + s * .3; r -= s * .95, up += .3) { const k = Math.max(Math.round(Math.PI * 2 * r * .95 / s), 3); for (let j = 0; j < k; j++) { const a = (j / k + up) * Math.PI * 2; out.push({ x: Math.sin(a) * r, y: H + s * up, z: Math.cos(a) * r * DEEP, nx: Math.sin(a) * .4, ny: .9, nz: Math.cos(a) * .4 }); } }
+  for (let r = top - s * .45, up = .22; r > hole + s * .3; r -= s * .95, up += .3) { const k = Math.max(Math.round(Math.PI * 2 * r * .95 / s), 3); for (let j = 0; j < k; j++) { const a = (j / k + up) * Math.PI * 2; out.push({ x: Math.sin(a) * r + arc(1), y: H + s * up, z: Math.cos(a) * r * DEEP, nx: Math.sin(a) * .4, ny: .9, nz: Math.cos(a) * .4 }); } }
   return { out, H, eyeY, hole };
 }
 function column(m, s, len, r0, r1, part, out) {           // blocks wound around a bone, from its start to its end
@@ -92,8 +95,8 @@ export class Creature {
     // The core: set into the trunk, and turned up a little so it can be read from above
     this.blink -= dt; if (this.blink < 0) this.blink = 1.6 + hash(t) * 3.4; const beat = Math.floor(t * .8), look = hash(beat + s * 70) > .55; this.lookX = damp(this.lookX, look ? (hash(beat) - .5) * .5 : 0, 9, dt); this.lookY = damp(this.lookY, look ? (hash(beat + 4) - .5) * .34 : 0, 9, dt);
     const k = L.eye * (n ? 1 : 1.1); this.eye.position.set(0, L.eyeY * sq, L.R * wide * DEEP * .93).applyQuaternion(B.trunk.q).add(B.trunk.p); if (!n) this.eye.position.set(o.x, y0 + .2, o.z); this.eye.quaternion.copy(B.trunk.q).multiply(_j.setFromEuler(_e.set(-.34, 0, 0, 'XYZ'))); this.eye.scale.setScalar(k); this.pupil.position.set(this.lookX, this.lookY, .12); this.pupil.scale.set(1, (this.blink < .11 ? .12 : 1) * (o.sleepy ?? 1), .5);
-    this.dark.visible = n > 0; this.dark.scale.set(L.R * .90 * wide, L.H * .47 * sq, L.R * .74 * wide); this.dark.position.set(0, L.H * .54 * sq, 0).applyQuaternion(B.trunk.q).add(B.trunk.p); this.dark.quaternion.copy(B.trunk.q);
-    this.vent.visible = n > 0; this.vent.scale.setScalar(L.hole * 1.25); this.vent.position.set(0, L.H * 1.01 * sq, 0).applyQuaternion(B.trunk.q).add(B.trunk.p); this.vent.quaternion.copy(B.trunk.q); this.shade.position.set(o.x, y0 + .02, o.z); this.shade.scale.setScalar(n ? L.sx * 2.1 + s : .3);
+    this.dark.visible = n > 0; this.dark.scale.set(L.R * (S.curve ? .62 : .90) * wide, L.H * (S.curve ? .30 : .47) * sq, L.R * (S.curve ? .60 : .74) * wide); this.dark.position.set(0, L.H * .54 * sq, 0).applyQuaternion(B.trunk.q).add(B.trunk.p); this.dark.quaternion.copy(B.trunk.q);
+    this.vent.visible = n > 0; this.vent.scale.setScalar(L.hole * 1.25); this.vent.position.set((S.curve ?? 0) * L.R, L.H * 1.01 * sq, 0).applyQuaternion(B.trunk.q).add(B.trunk.p); this.vent.quaternion.copy(B.trunk.q); this.shade.position.set(o.x, y0 + .02, o.z); this.shade.scale.setScalar(n ? L.sx * 2.1 + s : .3);
     this.glow.color.copy(this.core).multiplyScalar((1.0 + Math.sin(t * 3) * .1 + this.flash) * (o.dim ?? 1));
   }
 }
