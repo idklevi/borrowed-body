@@ -97,14 +97,14 @@ export const BEATS = {
   A: [
     { len: 5.5, run(g, say) { you(g, -8.4, -5.6, -2.7); pip(g, -7.2, -5); pals(g, [[-4.6, -5.4], [-3.6, -4.4], [-5.6, -4], [-2.6, -5.6], [-6.6, -3.4]]); crew(g, { Gauge: [-11.4, -8.6, -2.8, { pose: 'work' }], Mara: [-6.4, -8.4, 'you'] }); say('Compositor', 'EXIT ROUTE OPEN.'); say('Gauge', 'The gate stays open until all of you are through.'); } },
     { len: 8.5, run(g, say) { you(g, 0, 125.6, 0, { x: 0, z: 131.6 }, { x: 1.6, z: 134.6 }); pip(g, 1.4, 125, [{ x: 1.6, z: 130.6 }, { x: 3, z: 134 }]); pals(g, [[-1.6, 127.2], [0, 128.4], [1.8, 127.6], [-.6, 129.8], [1.2, 130]], [[3, 5], [5, 12]]); crew(g, { Gauge: [-3.8, 125.6, .5], Mara: [3.9, 125.8, -.3, { pose: 'wave' }], WorkerA: [5.4, 126, -.2] }); say('Mara', 'Mind the step. The lift takes everybody.'); } },
-    { len: 11, run(g, say) { you(g, .4, 134.2, -2.2); pip(g, -1.1, 133.2, [], { calm: true }); pals(g, LIFT_SPOTS); crew(g, { Gauge: [-2.5, 131.7, .75], Mara: [3.9, 125.8, -.3] }); say('Pip', 'What about the next ones?'); say('Gauge', 'The next ones won’t be ignored if I have anything to say about it.'); } },
-    { len: 7, run(g, say) { you(g, .4, 134.2, 1, { x: 3.4, z: 137.6 }); pip(g, -1.1, 133.2, [{ x: 2, z: 137 }, { x: 4.4, z: 139 }]); pals(g, LIFT_SPOTS, [], { wave: true }); crew(g, { Gauge: [-2.5, 131.7, .75], Mara: [3.9, 126.8, 0, { pose: 'wave' }], WorkerA: [5.4, 126, -.2, { pose: 'wave' }] }); say('Mara', 'Go on. I’ll see that nobody shuts it.'); } },
-    { len: 5.5, run(g) { you(g, 4, 138.6, .1); pip(g, 5.3, 138.9, [], { calm: true }); pals(g, LIFT_SPOTS); crew(g, { Gauge: [-1.6, 126, 0], Mara: [1.6, 126, 0], WorkerA: [3.4, 125.4, 0] }); } },
+    { len: 11, run(g, say) { you(g, 2, 134.4, -2.1); pip(g, -1.1, 133.2, [], { calm: true, look: -.75 }); pals(g, LIFT_SPOTS); crew(g, { Gauge: [-2.5, 131.7, .75], Mara: [3.9, 125.8, -.3] }); say('Pip', 'What about the next ones?'); say('Gauge', 'The next ones won’t be ignored if I have anything to say about it.'); } },
+    { len: 7, run(g, say) { you(g, 2, 134.4, 1, { x: 3.4, z: 137.6 }); pip(g, -1.1, 133.2, [{ x: 2, z: 137 }, { x: 4.4, z: 139 }]); pals(g, LIFT_SPOTS, [], { wave: true }); crew(g, { Gauge: [-2.5, 131.7, .75], Mara: [3.9, 126.8, 0, { pose: 'wave' }], WorkerA: [5.4, 126, -.2, { pose: 'wave' }] }); say('Mara', 'Go on. I’ll see that nobody shuts it.'); } },
+    { len: 5.5, run(g) { you(g, 4, 138.6, .1); pip(g, 5.3, 138.9, [], { calm: true, look: .1 }); pals(g, LIFT_SPOTS, [], { calm: true, look: .15 }); crew(g, { Gauge: [-1.6, 126, 0], Mara: [1.6, 126, 0], WorkerA: [3.4, 125.4, 0] }); } },
   ],
   B: [
     { len: 6, run(g, say) { you(g, 0, -7.6, Math.PI); pip(g, 1.6, -6.4, [], { curl: .4, calm: true }); g.friends = {}; crew(g, { Mara: [5, -6.6, -2.4], Gauge: [-4.6, -6.8, 2.6] }); say('Compositor', 'RECLAMATION LINE DISCONNECTED.'); } },
     { len: 9.5, run(g, say) { you(g, 71.2, 135.6, Math.PI); pip(g, 72.8, 136, [], { calm: true }); pals(g, SHOP_SPOTS, [], { calm: true }); crew(g, { Mara: [70, 129.6, 1.2, { pose: 'work' }], Gauge: [73.4, 129.4, -1.2, { pose: 'work' }], WorkerA: [62.6, 128.4, .4, { goals: [{ x: 67.6, z: 129.6 }], speed: 1.2 }], WorkerB: [81.6, 128.6, -.4, { goals: [{ x: 76.2, z: 129.8 }], speed: 1.2 }], WorkerC: [80.6, 136.4, -1.8, { goals: [{ x: 76, z: 134.8 }], speed: 1 }] }); say('Gauge', 'One crate each. We carry it by hand from here.'); say('Mara', 'Lamps and tools first.'); } },
-    { len: 10, run(g, say) { you(g, 71.2, 135.6, 2.6); pip(g, 72.6, 134.4, [], { calm: true }); pals(g, SHOP_SPOTS, [], { calm: true }); crew(g, { Mara: [74.2, 133.6, -1.1], Gauge: [73.4, 129.4, 0], WorkerA: [67.6, 129.6, .2], WorkerB: [76.2, 129.8, -.2] }); say('Pip', 'It’s quiet.'); say('Mara', 'We’ll have to learn to make things differently.'); } },
+    { len: 10, run(g, say) { you(g, 71.2, 135.6, 2.6); pip(g, 72.6, 134.4, [], { calm: true, look: 2 }); pals(g, SHOP_SPOTS, [], { calm: true, look: Math.PI }); crew(g, { Mara: [74.2, 133.6, -1.1], Gauge: [73.4, 129.4, 0], WorkerA: [67.6, 129.6, .2], WorkerB: [76.2, 129.8, -.2] }); say('Pip', 'It’s quiet.'); say('Mara', 'We’ll have to learn to make things differently.'); } },
     { len: 5, run(g) { you(g, 70, 137.6, Math.PI); pip(g, 71.6, 137.8, [], { calm: true }); g.friends = {}; g.cast = {}; } },
     { len: 10, run(g) { you(g, -.6, 127, 0, { x: -.6, z: 137.4 }); g.epi.you.speed = 1.05; pip(g, 1, 126.2, [{ x: 1, z: 136.6 }], { calm: true }); pals(g, [[-2.6, 125.8], [2.8, 126], [-4.4, 126.6], [4.6, 126.8], [-6, 125.8]], [[0, 9.6]], { calm: true }); crew(g, { Mara: [-3.4, 128.6, 0, { goals: [{ x: -3.4, z: 138 }], speed: 1 }], Gauge: [3.6, 128.8, 0, { goals: [{ x: 3.6, z: 138.4 }], speed: 1 }], WorkerA: [-6.4, 128.2, 0, { goals: [{ x: -6.4, z: 137 }], speed: 1 }], WorkerB: [6.6, 128, 0, { goals: [{ x: 6.6, z: 137.2 }], speed: 1 }], WorkerC: [8.8, 126.6, 0, { goals: [{ x: 8.8, z: 135.6 }], speed: 1 }] }); } },
   ],
@@ -124,17 +124,17 @@ function choose(g, id) {
 }
 function epilogue(g) {
   const E = g.epi, B = BEATS[E.id], p = g.p, skip = E.t > 2 && (E.skip || p.swing >= 0), say = (who, text) => g.line(who, text); E.t += g.dt; E.bt += g.dt;
-  if (g.near?.id === 'wait' && g.hold === 0) E.free = true;                                        // the key that chose the ending must come up before it can skip it
+  if (g.near?.id === 'wait') { if (g.hold <= (E.held ?? 0)) E.free = true; E.held = g.hold; }   // the key that chose the ending must come up before it can skip it
   if (E.beat < 0 || (!skip && E.bt >= B[E.beat].len && E.beat < B.length - 1)) { E.beat++; E.bt = 0; B[E.beat].run(g, say); }
   if (skip && E.beat < B.length - 1) { E.beat = B.length - 1; E.bt = 0; B[E.beat].run(g, () => {}); }
   const y = E.you, to = y.goals[0]; p.speed = 0; if (to) { const d = flat(y, to), v = Math.min(y.speed * g.dt, d); if (d < .06) y.goals.shift(); else { y.x += (to.x - y.x) / d * v; y.z += (to.z - y.z) / d * v; y.yaw = Math.atan2(to.x - y.x, to.z - y.z); p.speed = y.speed; } }
+  for (const f of [g.pip, ...Object.values(g.friends)]) if (f.look !== undefined && !f.moving) f.yaw = f.look;
   Object.assign(p, { x: y.x, z: y.z, yaw: y.yaw, vx: 0, vz: 0, kx: 0, kz: 0, swing: -1, want: 0, rest: 1 }); g.dash.left = 0; g.dash.wait = 1;                   // the keys do nothing here except skip
   if (skip || (E.beat === B.length - 1 && E.bt >= B[E.beat].len)) { E.over = true; g.done = true; g.say('won', { quiet: true, wait: 3 }); }
 }
 const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
 
 // ───────── the chapter ─────────
-export const STAGE = { sorter: 0, turn: 0, press: 1, jammed: 1, reclaim: 2, console: 2, still: 3, off: 3 };
 export default {
   chapter: 8, ready: true,
   rooms: [{ id: 'S22', chapter: 8, from: 14, spawn: { x: 0, z: 8 } }, { id: 'S23', chapter: 8, from: FAR, spawn: { x: 0, z: 8 } }, { id: 'S24', chapter: 8, from: FAR, spawn: { x: 0, z: 1 } }],
@@ -159,7 +159,7 @@ export default {
     g.boss = { phase, t: 0, n: 0, rest: r === 21 ? 2.8 : 2.2, act: null, opened: 0, force: 0, breath: 0, breathing: -1, charge: [0, 0], done: 0, sealed: false, full: false, sent: 0 };
     if (r === 21) { L.mint('S22_left', c.S22_left, { x: -15.4, z: 1 }); L.mint('S22_right', c.S22_right, { x: 15.4, z: 1 }); LATCH.forEach((l, i) => g.target({ id: `latch${i}`, x: l.x, z: l.z, radius: .65, hp: 6, open: false })); }
     if (r === 22) {
-      if (phase === 'press') { L.mint('S23_cache', c.S23_cache, { x: 15.4, z: 1 }); for (const i of [0, 1]) g.target({ id: `node${i}`, x: 0, z: -40, radius: .65, hp: 3.9, open: false, down: () => g.say('modulebroken', { at: { x: g.p.x, z: g.p.z } }) }); }
+      if (phase === 'press') { g.shut = true; L.mint('S23_cache', c.S23_cache, { x: 15.4, z: 1 }); for (const i of [0, 1]) g.target({ id: `node${i}`, x: 0, z: -40, radius: .65, hp: 3.9, open: false, down: () => g.say('modulebroken', { at: { x: g.p.x, z: g.p.z } }) }); }
       else reclaim(g);
     }
     if (r === 23) { g.cue = 'M15'; g.actor('Mara', { x: 12, z: -5.4 }); g.actor('Gauge', { x: -12, z: -5.4 }); }
@@ -223,11 +223,11 @@ export default {
   },
   goal(g) {
     const b = g.boss, a = b.act;
-    if (g.room === 21) return b.phase === 'turn' ? 'The machine is turning. Get ready' : g.targets.some(q => q.open) ? 'Hit the open latch' : 'Dodge the sorting arm, then hit the latch it leaves open';
+    if (g.room === 21) return b.phase === 'turn' ? 'The machine is turning. Get ready' : g.targets.some(q => q.open) ? 'Hit the open latch' : 'Dodge the arm, then hit the latch it opens';
     if (g.room === 22) {
       if (b.phase === 'press') return a?.kind === 'full' ? (a.step === 'warn' ? 'Get off the main floor' : 'Hold on') : g.targets.some(q => q.open) ? 'Hit the node on the side of the press' : 'Dodge the press until it jams';
       if (b.phase === 'jammed') return 'Something else is opening'; if (b.phase === 'console') return 'Stop the press at the console'; if (b.phase === 'still') return ''; if (b.sealed) return 'Break the clamp over the console';
-      const empty = SIDE.filter((s, i) => b.charge[i] < 1 && !g.full(`S23_${s}`)); return !empty.length ? 'Keep the trays filled until the shutters close' : `Lend a piece to the ${empty.join(' and ')} tray${empty.length > 1 ? 's' : ''} to shut the reclaimer`;
+      const empty = SIDE.filter((s, i) => b.charge[i] < 1 && !g.full(`S23_${s}`)); return !empty.length ? 'Keep the trays filled' : `Lend a piece to the ${empty.join(' and ')} tray${empty.length > 1 ? 's' : ''}`;
     }
     return g.epi ? '' : 'Choose what happens now. Walk up to a station';
   },
@@ -254,7 +254,7 @@ export default {
 };
 /** The third stage: feed the two bypass trays, then break the clamp. */
 function reclaim(g) {
-  g.targets = []; g.target({ id: 'clamp', x: CLAMP.x, z: CLAMP.z, radius: .7, hp: 9, open: false }); g.ledger.mint('S23_spare', g.scene.caches.S23_spare, { x: -5, z: 12 }); g.boss.rest = 4;
+  g.shut = false; g.targets = []; g.target({ id: 'clamp', x: CLAMP.x, z: CLAMP.z, radius: .7, hp: 9, open: false }); g.ledger.mint('S23_spare', g.scene.caches.S23_spare, { x: -5, z: 12 }); g.boss.rest = 4;
   SIDE.forEach((s, i) => { const id = `S23_${s}`; g.marks[s] = { ...TRAY[id], r: .9, off: true, hit(e) { if (g.ledger.eject(id, 1, { ...TRAY[id], y: .7 }, { state: 'fly', dx: Math.sin(e.yaw + .5), dz: Math.cos(e.yaw + .5), gone: 4.5, struck: [e.key], knocked: true }).length) g.say('knocked', { at: TRAY[id] }); } }; });
 }
 function bypass(g, once, first) {
