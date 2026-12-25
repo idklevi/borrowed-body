@@ -1,6 +1,6 @@
 // What the story remembers between scenes, and which endings it allows. No rendering, no hidden score.
 export const REJECTS = ['Pip', 'Tick', 'Nim', 'Dot', 'Kit', 'Loop'], RESERVE = 6;
-export const newStory = () => ({ rescued: [], kit: false, line: false });
+export const newStory = () => ({ rescued: [], kit: false, line: false, gauge: false, ending: null });
 /** Counts each reject once, however often a scene is replayed. */
 export function rescue(story, who) { if (!REJECTS.includes(who) || story.rescued.includes(who)) return false; story.rescued.push(who); return true; }
 /** A and B are always possible. C needs spare matter, the repair kit and the workers' line. */

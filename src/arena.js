@@ -1,30 +1,31 @@
 // The factory: open decks hung in a deep hall. Decks and walls come from the same boxes the rules use, so what you see is what you bump into.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { G, GLYPH_LIB, LAMPS, glyphMaterial, row } from './glyph.js';
-import { BELT, GAP, LIFT, LIFT2, NOOK, PADDLE, PRESS, SPOTS, TRAYS, layout, makeWalls } from './level.js';
+import { G, GLYPH_LIB, LAMPS, row } from './glyph.js';
+import { BELT, GAP, LIFT, LIFT2, PADDLE, PRESS, SPOTS, NOOK, TRAYS, layout, makeWalls } from './level.js';
+import { NOWHERE } from './kit.js';
+import { B, DEEP, GREEN, RED, TEAL, box, cyl, damp, glow, mesh, rnd, ss, tint } from './shapes.js';
+import * as props from './props.js';
+import { SCENES } from './campaign.js';
+import { VIEWS } from './chapters/views.js';
 
-const box = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
-const cyl = (r, h, x, y, z, n = 14) => new THREE.CylinderGeometry(r, r, h, n).translate(x, y, z), ss = THREE.MathUtils.smoothstep;
-const B = (b, h = b.h) => box(b.x0, b.x1, -.3, h, b.z0, b.z1);
-let seed = 11; const rnd = (a = 0, b = 1) => a + (b - a) * ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const mesh = (list, o) => { if (!list.length) return new THREE.Group(); const m = new THREE.Mesh(mergeGeometries(list), glyphMaterial({ ramp: 'steel', scenery: true, density: 9, fill: .5, gain: 1.05, ...o })); m.frustumCulled = false; return m; };
-const FLOOR = { 1: [0x86725a, 0x697884, 0x716787], 2: [0x9a6b48, 0x4f6f74, 0x80705c] }, LIGHT = { 1: [0xffb060, 0xffc47a, 0xa8d4ff], 2: [0xffb878, 0xffc47a, 0xffd9a0] }, DEEP = -17;
+const FLOOR = { 1: [0x86725a, 0x697884, 0x716787], 2: [0x9a6b48, 0x4f6f74, 0x80705c] }, LIGHT = { 1: [0xffb060, 0xffc47a, 0xa8d4ff], 2: [0xffb878, 0xffc47a, 0xffd9a0] };
 const AIR = { 1: [.009, .014, .019], 2: [.016, .013, .014] };
-const RED = 0xdb715b, GREEN = 0x7be0b0, TEAL = 0x7bd0c4;
+const PLAIN = { floor: [0x86725a, 0x697884, 0x716787], light: [0xffb060, 0xffc47a, 0xa8d4ff], air: [.012, .014, .018], sky: [[.95, .44, .15], [.30, .36, .52]] };
+/** Everything about how a chapter looks. Chapters 1 and 2 live in this file, the others in src/chapters. */
+const viewOf = c => ({ ...PLAIN, ...(VIEWS[c] ?? { ...EXTRA[c], floor: FLOOR[c], light: LIGHT[c], air: AIR[c] }) });
 
 /** The air: smoke made of characters on a flat grid, warm from the furnaces below and cool above. */
 function haze() {
-  return new THREE.Mesh(new THREE.SphereGeometry(110, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...G, uCell: G.uCell },
+  return new THREE.Mesh(new THREE.SphereGeometry(110, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...G, uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() } },
     vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = modelMatrix*vec4(position, 1.0); gl_Position = projectionMatrix*viewMatrix*p; }',
-    fragmentShader: /* glsl */`varying vec3 d; uniform vec3 uAir; uniform float uTime, uCell; ${GLYPH_LIB}
+    fragmentShader: /* glsl */`varying vec3 d; uniform vec3 uAir, uLow, uHigh; uniform float uTime, uCell; ${GLYPH_LIB}
       void main(){ float y = normalize(d).y; vec2 g = gl_FragCoord.xy/(uCell*vec2(9.0, 15.0)), c = floor(g), q = c*vec2(.6, 1.0);
         float n = vnoise(q*.10 + vec2(uTime*.10, -uTime*.16)) *.62 + vnoise(q*.27 - vec2(uTime*.07, uTime*.22))*.38, k = smoothstep(.34, .86, n);
         float ink = glyph(floor(k*15.0), ${row('air')}.0, g - c, dFdx(g), dFdy(g));
-        vec3 tint = mix(vec3(.30, .36, .52), vec3(.95, .44, .15), smoothstep(.05, -.5, y)); gl_FragColor = vec4(uAir + tint*ink*(.10 + k*.55), 1.0); }` }));
+        vec3 tint = mix(uHigh, uLow, smoothstep(.05, -.5, y)); gl_FragColor = vec4(uAir + tint*ink*(.10 + k*.55), 1.0); }` }));
 }
 
-const ROOMS_OF = { 1: ['S01', 'S02', 'S03'], 2: ['S04', 'S05', 'S06'] };
 // Where each chapter has painted arrows, lamps (deck, x, z), extra light, and wires from a tray to what it moves
 const EXTRA = {
   1: { arrows: [[5, -8.6], [5, -12.6], [5, -14.6], [-4.5, -24.9], [-4.5, -32.6], [-5, -49], [-5, -52.6], [-5, -55], [-2, -74.6], [-5, 1.2, -1.57], [-3.6, 1.2, -1.57]], wires: [['S01_shutter', { x: 3, z: -9.9 }], ['S03_left', { x: -4.2, z: -75.7 }], ['S03_right', { x: .2, z: -75.7 }]],
@@ -37,8 +38,8 @@ const EXTRA = {
 
 /** The deep hall every chapter hangs in. */
 function makeHall() {
-  const root = new THREE.Group(), add = (...m) => { root.add(...m); return m[0]; };
-  const air = haze(); air.frustumCulled = false; air.renderOrder = -1; add(air);
+  const root = new THREE.Group(), inside = new THREE.Group(), add = (...m) => { inside.add(...m); return m[0]; };
+  const air = haze(); air.frustumCulled = false; air.renderOrder = -1; root.add(air, inside);
 
   // ───────── the hall below and around ─────────
   { const blocks = [], hot = [], rows = [], belts = [], racks = [], windows = [], drawers = [];
@@ -57,11 +58,11 @@ function makeHall() {
     add(mesh([-1, 1].map(s => box(s * 16.2 - .15, s * 16.2 + .15, 7.6, 7.9, -130, 40)), { color: 0x5d6f7c, density: 5 })); }
   const wheels = [[-17.5, -7, -14, 4.2], [18, -8, -40, 5], [-19, -8, -64, 5], [8, -9.5, -96, 6]].map(([x, y, z, r]) => { const g = [new THREE.CylinderGeometry(r, r, 2.2, 28).rotateZ(Math.PI / 2)]; for (let i = 0; i < 14; i++) g.push(box(-1.2, 1.2, r - .1, r + .5, -.45, .45).rotateX(i / 14 * Math.PI * 2)); const m = mesh(g, { ramp: 'type', color: 0x9a8468, density: 1.6, fill: .4 }); m.position.set(x, y, z); return add(m); });
 
-  return { root, update(t) { air.position.set(G.uPlayer.value.x, 0, G.uPlayer.value.z); chain.position.z = t * .9 % STEP; wheels.forEach((w, i) => { w.rotation.x = t * (.10 + i * .02) * (i % 2 ? -1 : 1); }); } };
+  return { root, dress(V) { inside.visible = V.hall !== false; air.material.uniforms.uLow.value.setRGB(...V.sky[0]); air.material.uniforms.uHigh.value.setRGB(...V.sky[1]); }, update(t) { air.position.set(G.uPlayer.value.x, 0, G.uPlayer.value.z); chain.position.z = t * .9 % STEP; wheels.forEach((w, i) => { w.rotation.x = t * (.10 + i * .02) * (i % 2 ? -1 : 1); }); } };
 }
 
 function makeDecks(chapter) {
-  const root = new THREE.Group(), add = (...m) => { root.add(...m); return m[0]; }, plan = layout(chapter), level = makeWalls(chapter), X = EXTRA[chapter], by = k => level.boxes.filter(b => b.kind === k), glow = (m, v) => { m.material.uniforms.uEmissive.value = v; }, tint = (m, c) => m.material.uniforms.uColor.value.set(c);
+  const root = new THREE.Group(), add = (...m) => { root.add(...m); return m[0]; }, plan = layout(chapter), level = makeWalls(chapter), X = viewOf(chapter), by = k => level.boxes.filter(b => b.kind === k), ids = SCENES.filter(s => s.chapter === chapter).flatMap(s => Object.keys(s.trays));
   // ───────── decks ─────────
   const inHole = (d, x, z) => d.hole && x > d.hole.x0 && x < d.hole.x1 && z > d.hole.z0 && z < d.hole.z1, plates = [[], [], []], { decks } = plan, beams = [], legs = [];
   for (const d of decks) {
@@ -70,7 +71,7 @@ function makeDecks(chapter) {
     for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) if (!inHole(d, (X[i] + X[i + 1]) / 2, (Z[j] + Z[j + 1]) / 2)) plates[d.scene].push(box(X[i] + .025, X[i + 1] - .025, -.35, -rnd(0, .03), Z[j] + .025, Z[j + 1] - .025));
     for (let x = d.x0 + 1.5; x < d.x1; x += Math.max((d.x1 - d.x0 - 3) / (d.way ? 1 : 3), 1)) for (const z of [d.z0 + 1.2, d.z1 - 1.2]) { legs.push(box(x - .28, x + .28, DEEP, -.8, z - .28, z + .28)); for (let y = -4; y > DEEP; y -= 5) legs.push(box(x - .5, x + .5, y - .15, y + .15, z - .5, z + .5)); }
   }
-  plates.forEach((p, i) => add(mesh(p, { ramp: 'stone', cut: false, color: FLOOR[chapter][i], density: 7.5, noise: 1.5, fill: .85, gain: .74 })));
+  plates.forEach((p, i) => add(mesh(p, { ramp: 'stone', cut: false, color: X.floor[i], density: 7.5, noise: 1.5, fill: .85, gain: .74 })));
   // A dark slab under the plates, so no light leaks up through the seams
   const slabs = decks.flatMap(d => { const h = d.hole; return h ? [box(d.x0, h.x0, -.5, -.06, d.z0, d.z1), box(h.x1, d.x1, -.5, -.06, d.z0, d.z1), box(h.x0, h.x1, -.5, -.06, d.z0, h.z0), box(h.x0, h.x1, -.5, -.06, h.z1, d.z1)] : [box(d.x0, d.x1, -.5, -.06, d.z0, d.z1)]; }); add(new THREE.Mesh(mergeGeometries(slabs), new THREE.MeshBasicMaterial({ color: 0x0c0e11 })));
   // Railings: a kerb, posts and a bar. Low, so they mark the edge without boxing you in
@@ -86,26 +87,27 @@ function makeDecks(chapter) {
   add(mesh(by('crate').map(b => B(b)), { ramp: 'type', color: 0xb08d5e, density: 2.6, fill: .5 }), mesh(by('crate').flatMap(b => [b.x0, b.x1].flatMap(x => [b.z0, b.z1].map(z => box(x - .07, x + .07, 0, b.h + .06, z - .07, z + .07)))), { color: 0x5b4a3a, density: 12 }));
   // Painted arrows lead from deck to deck
   { const paint = [], arrow = (x, z, a = 0) => { for (const s of [-1, 1]) paint.push(box(-.09, .09, -.01, .014, -.55, .55).rotateY(s * .75).translate(s * .34, 0, 0).rotateY(a).translate(x, 0, z)); }; for (const q of X.arrows) arrow(...q); add(mesh(paint, { ramp: 'rim', color: 0xd8b070, density: 8, fill: 1, emissive: .15 })); }
-  // The bridge slides out from under the second deck
-  const bridgeAt = plan.bridge, bridge = add(new THREE.Group()); bridge.add(mesh([box(bridgeAt.x0, bridgeAt.x1, -.3, -.03, bridgeAt.z0, bridgeAt.z1)], { ramp: 'stone', color: 0x8a7a60, density: 7, fill: .8 }), mesh([box(bridgeAt.x0, bridgeAt.x0 + .14, -.3, .12, bridgeAt.z0, bridgeAt.z1), box(bridgeAt.x1 - .14, bridgeAt.x1, -.3, .12, bridgeAt.z0, bridgeAt.z1)], { color: TEAL, density: 9, emissive: .5 })); let out = 0;
-  add(mesh([box(bridgeAt.x0 - .1, bridgeAt.x1 + .1, -.02, .03, bridgeAt.z1, bridgeAt.z1 + .3), box(bridgeAt.x0 - .1, bridgeAt.x1 + .1, -.02, .03, bridgeAt.z0 - .3, bridgeAt.z0)], { ramp: 'rim', color: TEAL, density: 7, fill: 1, emissive: .5 }));
+  props.cabinets(add, by('cabinet'), X.wood);
+  // The bridge slides out from under the deck beyond it
+  const bridgeAt = plan.bridge, bridge = add(new THREE.Group()); if (bridgeAt !== NOWHERE) bridge.add(mesh([box(bridgeAt.x0, bridgeAt.x1, -.3, -.03, bridgeAt.z0, bridgeAt.z1)], { ramp: 'stone', color: 0x8a7a60, density: 7, fill: .8 }), mesh([box(bridgeAt.x0, bridgeAt.x0 + .14, -.3, .12, bridgeAt.z0, bridgeAt.z1), box(bridgeAt.x1 - .14, bridgeAt.x1, -.3, .12, bridgeAt.z0, bridgeAt.z1)], { color: TEAL, density: 9, emissive: .5 })); let out = 0;
+  if (bridgeAt !== NOWHERE) add(mesh([box(bridgeAt.x0 - .1, bridgeAt.x1 + .1, -.02, .03, bridgeAt.z1, bridgeAt.z1 + .3), box(bridgeAt.x0 - .1, bridgeAt.x1 + .1, -.02, .03, bridgeAt.z0 - .3, bridgeAt.z0)], { ramp: 'rim', color: TEAL, density: 7, fill: 1, emissive: .5 }));
 
   // Shutters in tall frames
   const doors = level.doors.map((d, n) => { const g = new THREE.Group(), lamp = mesh([box(d.x0, d.x1, 2.75, 2.95, d.z0 - .05, d.z1 + .05)], { color: RED, density: 9, emissive: 1.1 }), z = (d.z0 + d.z1) / 2; g.add(mesh([0, .56, 1.12].map(y => box(d.x0, d.x1, y + .02, y + .52, z - .1, z + .1)), { ramp: 'wood', color: 0x9aa6b0, density: 9 }), mesh([box(d.x0, d.x1, -.02, .12, z - .14, z + .14)], { ramp: 'rim', color: 0xf0a04a, density: 8, emissive: .4, fill: 1 })); add(g, lamp, mesh([box(d.x0 - .35, d.x0, -.2, 3.3, z - .35, z + .35), box(d.x1, d.x1 + .35, -.2, 3.3, z - .35, z + .35), box(d.x0 - .35, d.x1 + .35, 2.95, 3.4, z - .35, z + .35)], { color: 0x6b7f8c, density: 8 })); return { n, g, lamp, y: 0 }; });
   // Trays
-  const trays = {}; for (const [id, T] of Object.entries(TRAYS)) { if (!ROOMS_OF[chapter].some(r => id.startsWith(r))) continue; const g = add(new THREE.Group()); g.position.set(T.x, 0, T.z); const ring = mesh([new THREE.TorusGeometry(.60, .07, 8, 36).rotateX(Math.PI / 2).translate(0, .37, 0)], { color: TEAL, density: 14, emissive: 1.2 }); g.add(mesh([new THREE.CylinderGeometry(.62, .74, .34, 24).translate(0, .17, 0), ...(T.far ? [cyl(.5, 17, 0, DEEP / 2, 0, 16), new THREE.CylinderGeometry(.95, .6, .4, 24).translate(0, -.2, 0)] : [])], { color: 0x7f8f9c, density: 11 }), ring); trays[id] = ring; }
+  const trays = {}; for (const [id, T] of Object.entries(TRAYS)) { if (!ids.includes(id)) continue; const g = add(new THREE.Group()); g.position.set(T.x, 0, T.z); const ring = mesh([new THREE.TorusGeometry(.60, .07, 8, 36).rotateX(Math.PI / 2).translate(0, .37, 0)], { color: TEAL, density: 14, emissive: 1.2 }); g.add(mesh([new THREE.CylinderGeometry(.62, .74, .34, 24).translate(0, .17, 0), ...(T.far ? [cyl(.5, 17, 0, DEEP / 2, 0, 16), new THREE.CylinderGeometry(.95, .6, .4, 24).translate(0, -.2, 0)] : [])], { color: 0x7f8f9c, density: 11 }), ring); trays[id] = ring; }
   const wire = (a, b) => { const l = Math.hypot(b.x - a.x, b.z - a.z), m = mesh([box(-.05, .05, 0, .045, .8, l)], { color: TEAL, density: 9, emissive: .3 }); m.position.set(a.x, 0, a.z); m.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); return add(m); }, wires = X.wires.map(([id, to]) => [id, wire(TRAYS[id], to)]);
 
   // Lamps on posts. Only the nearest few light the letters
   const lamps = [], posts = [], bulbs = [[], [], []]; for (const [i, x, z] of X.lamps) { posts.push(box(x - .07, x + .07, 0, 2.5, z - .07, z + .07), box(x - .2, x + .2, 0, .12, z - .2, z + .2)); bulbs[i].push(new THREE.SphereGeometry(.2, 12, 9).translate(x, 2.6, z)); lamps.push(new THREE.Vector3(x + (x < 0 ? .9 : -.9), 2.3, z)); }
-  add(mesh(posts, { color: 0x7f8f9c, density: 14 })); bulbs.forEach((b, i) => add(mesh(b, { color: LIGHT[chapter][i], density: 9, emissive: 2, fill: 2 }))); for (const q of X.glows) lamps.push(new THREE.Vector3(...q)); const sorted = [...lamps];
+  add(mesh(posts, { color: 0x7f8f9c, density: 14 })); bulbs.forEach((b, i) => add(mesh(b, { color: X.light[i], density: 9, emissive: 2, fill: 2 }))); for (const q of X.glows) lamps.push(new THREE.Vector3(...q)); const sorted = [...lamps];
 
-  const own = chapter === 1 ? chapter1(add, level, glow) : chapter2(add, by, glow);
-  return { root, sorted, own,
+  const own = chapter === 1 ? chapter1(add, level, glow) : chapter === 2 ? chapter2(add, by, glow) : X.decor({ add, level, plan, by, props, trays });
+  return { root, sorted, own, view: X,
     update(g, dt, t) {
       sorted.sort((a, b) => a.distanceToSquared(G.uPlayer.value) - b.distanceToSquared(G.uPlayer.value)); for (let i = 0; i < LAMPS; i++) G.uLamps.value[i].copy(sorted[i]);
       for (const o of doors) { const open = g.doors[o.n].open; o.y = damp(o.y, open ? 2.5 : 0, open ? 4 : 13, dt); o.g.position.y = o.y; o.g.scale.y = 1 - o.y * .33; tint(o.lamp, open ? GREEN : RED); }
-      out = damp(out, g.bridge.open || g.room % 3 > 1 ? 1 : 0, 7, dt); bridge.position.set(0, -.34 * (1 - ss(out, .75, 1)), -(1 - out) * (bridgeAt.z1 - bridgeAt.z0));
+      out = damp(out, g.bridge.open || g.room % 3 > (X.bridgeRoom ?? 1) ? 1 : 0, 7, dt); bridge.position.set(0, -.34 * (1 - ss(out, .75, 1)), -(1 - out) * (bridgeAt.z1 - bridgeAt.z0));
       for (const id in trays) { const s = g.ledger.sockets[id], mine = g.trays.some(q => q.id === id), full = mine && s?.held >= s?.need; glow(trays[id], full ? 2.6 : mine ? 1.1 + Math.sin(t * 4) * .6 : .15); } for (const [id, m] of wires) glow(m, g.full(id) ? 1.4 + Math.sin(t * 10) * .5 : .2);
       own.update(g, dt, t);
     } };
@@ -138,23 +140,17 @@ function chapter1(add, level, glow) {
 
 /** The sorters: type cabinets, the splitting line, two cages, the spare-metal store, and lit homes above. */
 function chapter2(add, by, glow) {
-  // Cabinets of drawers. Low, so you can always see over them
-  { const body = [], tops = [], fronts = [], pulls = []; for (const b of by('cabinet')) { body.push(box(b.x0, b.x1, -.1, b.h - .1, b.z0, b.z1)); tops.push(box(b.x0 - .07, b.x1 + .07, b.h - .1, b.h + .02, b.z0 - .07, b.z1 + .07)); const nx = Math.round((b.x1 - b.x0) / .85), nz = Math.round((b.z1 - b.z0) / .85), w = (b.x1 - b.x0) / nx, l = (b.z1 - b.z0) / nz;
-      for (const y of [.08, .46, .84]) { for (let i = 0; i < nx; i++) { const x = b.x0 + i * w, out = rnd() > .82 ? .22 : .04; fronts.push(box(x + .05, x + w - .05, y, y + .32, b.z1, b.z1 + out)); pulls.push(box(x + w / 2 - .1, x + w / 2 + .1, y + .12, y + .19, b.z1 + out, b.z1 + out + .05)); } for (let i = 0; i < nz; i++) for (const s of [-1, 1]) { const z = b.z0 + i * l, x = s < 0 ? b.x0 : b.x1; fronts.push(box(Math.min(x, x + s * .04), Math.max(x, x + s * .04), y, y + .32, z + .05, z + l - .05)); } } }
-    add(mesh(body, { ramp: 'wood', color: 0x8a5a3a, density: 7 }), mesh(tops, { ramp: 'type', color: 0xe4d9c3, density: 3, fill: .5 }), mesh(fronts, { ramp: 'wood', color: 0xc98a58, density: 8, gain: 1.1 }), mesh(pulls, { ramp: 'rim', color: 0xf0dcae, density: 12, fill: 1, emissive: .25 })); }
   // The lift that brought you here
   { const L = LIFT2, rails = []; add(mesh([box(L.x0, L.x1, -.3, 0, L.z0, L.z1)], { ramp: 'type', color: 0xcdbb8e, density: 3.2 }), mesh([box(L.x0, L.x1, 0, .16, L.z1 - .16, L.z1), box(L.x0, L.x0 + .16, 0, .16, L.z0, L.z1), box(L.x1 - .16, L.x1, 0, .16, L.z0, L.z1)], { color: 0x9fd8ff, density: 10, emissive: 1 })); for (const x of [L.x0 - .35, L.x1 + .35]) rails.push(box(x - .2, x + .2, DEEP, .6, L.z1 - .2, L.z1 + .2)); add(mesh(rails, { color: 0xc79a5a, density: 7 })); }
   // The two lanes of the splitting line. One runs on, one runs back
-  for (const b of layout(2).belts) add(mesh([box(b.x0, b.x1, -.02, .045, b.z0, b.z1)], { ramp: 'type', cut: false, color: 0xc9b98f, density: 3, scroll: -b.v, fill: .35, gain: 1.25 }), mesh([b.x0, b.x1].map(x => box(x - .07, x + .07, 0, .08, b.z0, b.z1)), { ramp: 'rim', color: 0xd9a447, density: 9, fill: 1 }));
+  for (const b of layout(2).belts) props.belt(add, b);
   { const stripe = []; for (let x = -9; x < 9; x += 1.2) stripe.push(box(-.28, .28, .0, .015, -.11, .11).rotateY(.7).translate(x + .4, 0, -35.5), box(-.28, .28, .0, .015, -.11, .11).rotateY(.7).translate(x + .4, 0, -42.5)); add(mesh(stripe, { ramp: 'rim', color: 0xf0a04a, density: 7, fill: 1, emissive: .3 })); }
   // Cages. Each hangs on a chain, so a Collector that wins can have it hauled away
-  const cages = {}; for (const [id, C] of Object.entries(SPOTS.cages)) { const g = add(new THREE.Group()), bars = [], h = 1.45; g.position.set(C.x, 0, C.z); for (let i = 0; i <= 4; i++) for (const s of [-1, 1]) { const k = -.7 + i * .35; if (s < 0) bars.push(box(k - .03, k + .03, .12, h, -.73, -.67)); bars.push(box(s * .7 - .03, s * .7 + .03, .12, h, k - .03, k + .03)); }
-    g.add(mesh([box(-.8, .8, 0, .12, -.8, .8), box(-.8, .8, h, h + .1, -.8, .8), ...bars], { color: 0x9aa6b0, density: 11, cut: false }), mesh([box(-.04, .04, h + .1, 24, -.04, .04)], { color: 0x8a949c, density: 9 }));
-    const door = new THREE.Group(); door.position.set(-.7, 0, .7); g.add(door); door.add(mesh([...[0, 1, 2, 3, 4].map(i => box(i * .35 - .03, i * .35 + .03, .12, h, -.03, .03)), box(0, 1.4, .62, .7, -.03, .03)], { color: 0xb4bec6, density: 11, cut: false })); const latch = mesh([box(1.22, 1.5, .5, .84, -.08, .14)], { color: TEAL, density: 9, emissive: 1.4, fill: 1.4 }); door.add(latch); cages[id] = { g, door, latch, a: 0, y: 0 }; }
+  const cages = Object.fromEntries(Object.entries(SPOTS.cages).map(([id, C]) => [id, props.cage(add, C)]));
   { const C = SPOTS.cages.S06, mast = []; for (const x of [-1.05, 1.05]) mast.push(box(C.x + x - .1, C.x + x + .1, 0, 4.6, C.z - .1, C.z + .1)); mast.push(box(C.x - 1.15, C.x + 1.15, 4.5, 4.7, C.z - .12, C.z + .12)); add(mesh(mast, { color: 0x6b7f8c, density: 8 })); }
   // The spare-metal store: a bin behind a gap only a light body fits
-  const S = SPOTS.bin; add(mesh([box(S.x - .8, S.x + .8, 0, .7, S.z - .45, S.z + .45)], { ramp: 'type', color: 0xb99a6a, density: 3, fill: .5 }), mesh([box(NOOK.x - .4, NOOK.x + .4, -.02, .03, NOOK.z0 - .5, NOOK.z0 - .1), box(NOOK.x - .4, NOOK.x + .4, -.02, .03, NOOK.z1 + .1, NOOK.z1 + .4)], { ramp: 'rim', color: TEAL, density: 6, fill: 1, emissive: .8 }));
-  const heap = []; for (let i = 0; i < 26; i++) heap.push(new THREE.BoxGeometry(.2, .2, .2).rotateY(rnd(0, 3)).rotateX(rnd(-.4, .4)).translate(S.x + rnd(-.6, .6), .72 + rnd(0, .16), S.z + rnd(-.3, .3))); const metal = add(mesh(heap, { ramp: 'type', color: 0xd9cc9c, density: 5, emissive: .3, fill: .6 })), lid = add(mesh([box(S.x - .86, S.x + .86, .7, .8, S.z - .5, S.z + .5)], { color: TEAL, density: 8, emissive: .4 }));
+  add(mesh([box(NOOK.x - .4, NOOK.x + .4, -.02, .03, NOOK.z0 - .5, NOOK.z0 - .1), box(NOOK.x - .4, NOOK.x + .4, -.02, .03, NOOK.z1 + .1, NOOK.z1 + .4)], { ramp: 'rim', color: TEAL, density: 6, fill: 1, emissive: .8 }));
+  const { metal, lid } = props.bin(add, SPOTS.bin);
   // People live up there: warm windows, chimneys and washing lines past the end of the deck
   { const homes = [], roofs = [], lit = [], dim = [], cloth = []; for (let i = 0; i < 13; i++) { const x = -30 + i * 4.9 + rnd(-.5, .5), z = -98 - rnd(0, 5), w = rnd(1.7, 2.3), base = -9 + rnd(-2, 1), top = rnd(-1.5, 4); homes.push(box(x - w, x + w, base, top, z - 2, z + 2)); roofs.push(box(x - w - .25, x + w + .25, top, top + .35, z - 2.3, z + 2.3), box(x + w * .4, x + w * .4 + .4, top, top + 1.4, z - .3, z + .1)); for (let y = base + 1; y < top - 1; y += 1.7) for (let k = -w + .35; k < w - .7; k += 1.15) (rnd() > .35 ? lit : dim).push(box(x + k, x + k + .75, y, y + 1, z + 2, z + 2.08)); if (i) for (let k = 0; k < 5; k++) cloth.push(box(x - 4 + k * .55, x - 3.65 + k * .55, -.9 - Math.sin(k / 4 * Math.PI) * .35, -.3 - Math.sin(k / 4 * Math.PI) * .35, z + 2.4, z + 2.44)); }
     add(mesh(homes, { ramp: 'wood', color: 0x8d6a50, density: 2.6 }), mesh(roofs, { color: 0x6d5a50, density: 3 }), mesh(lit, { ramp: 'cloth', color: 0xffc878, density: 5, emissive: 1.5, fill: 2 }), mesh(dim, { ramp: 'cloth', color: 0x6f6660, density: 5, fill: 1 }), mesh(cloth, { ramp: 'cloth', color: 0xd9c9ae, density: 6, emissive: .25, fill: 1 })); }
@@ -168,9 +164,11 @@ function chapter2(add, by, glow) {
 }
 
 export function makeArena() {
-  const root = new THREE.Group(), hall = makeHall(), decks = { 1: makeDecks(1), 2: makeDecks(2) }; root.add(hall.root, decks[1].root, decks[2].root); let now = decks[1];
-  return { root, chip: () => now.own.chip(), get liftY() { return now.own.liftY; }, cage: id => now.own.cage?.(id) ?? 0,
-    /** Show both chapters at once, so nothing has to be prepared in the middle of play. */
-    warm(on) { if (on) for (const k in decks) decks[k].root.visible = true; },
-    update(g, dt, t) { now = decks[g.chapter]; for (const k in decks) decks[k].root.visible = decks[k] === now; G.uAir.value.setRGB(...AIR[g.chapter]); hall.update(t); now.update(g, dt, t); } };
+  const root = new THREE.Group(), hall = makeHall(), decks = {}; root.add(hall.root); let now = null;
+  /** Built the first time it is needed: a chapter only starts from a menu, so nobody sees the pause. */
+  const show = c => { if (now && now.chapter === c) return; decks[c] ??= Object.assign(makeDecks(c), { chapter: c }); root.add(decks[c].root); now = decks[c]; for (const k in decks) decks[k].root.visible = decks[k] === now; G.uAir.value.setRGB(...now.view.air); hall.dress(now.view); }; show(1);
+  return { root, chip: () => now.own.chip?.(), get liftY() { return now.own.liftY ?? 0; }, cage: id => now.own.cage?.(id) ?? 0, get view() { return now.view; },
+    /** Chapter views can add to what an event looks like, and move the camera. */
+    on: (e, fx) => now.view.on?.[e.type]?.(e, fx, now.own), shot: (g, t) => now.own.shot?.(g, t) ?? null,
+    update(g, dt, t) { show(g.chapter); hall.update(t); now.update(g, dt, t); } };
 }

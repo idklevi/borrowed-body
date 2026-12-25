@@ -125,3 +125,24 @@ export function drift({ count, color, size, fall, box = [26, 6, 24], glow = 0 })
       void main(){ if (glyph(vS, ${row('leaf')}.0, vF, dFdx(vF), dFdy(vF)) < .35) discard; gl_FragColor = vec4(vC, 1.0); }` }));
   mesh.frustumCulled = false; return mesh;
 }
+
+// A rectangle of warning letters on the floor. With fill 0..1 the letters close in from both long sides; with fill -1 only the edge shows.
+export function laneMark(color = 0xff5a34) {
+  const u = { ...G, uAt: { value: new THREE.Vector4() }, uHow: { value: new THREE.Vector4() }, uInk: { value: new THREE.Color(color) } };
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
+    vertexShader: /* glsl */`
+      uniform vec4 uAt, uHow; varying vec2 vP;             // x, z, half width, half length | sin, cos of the turn, fill, glow
+      void main(){ vP = vec2(position.x*uAt.z, position.z*uAt.w); gl_Position = projectionMatrix * viewMatrix * vec4(uAt.x + vP.x*uHow.y + vP.y*uHow.x, .085, uAt.y - vP.x*uHow.x + vP.y*uHow.y, 1.0); }`,
+    fragmentShader: /* glsl */`
+      uniform vec4 uAt, uHow; uniform vec3 uInk; uniform float uTime; varying vec2 vP; ${GLYPH_LIB}
+      void main(){
+        vec2 g = vec2(vP.x, -vP.y) * vec2(1.65, 1.0) * 3.6, cell = floor(g), f = g - cell, c = abs((cell + .5) / vec2(1.65, 1.0) / 3.6); float h = hash(cell);
+        float edge = 1.0 - smoothstep(.12, .34, min(uAt.z - c.x, uAt.w - c.y)), in_ = step(1.0 - uHow.z, c.x / uAt.z), k = uHow.z < 0.0 ? edge : max(edge, .16 + in_*.6); if (k < .05) discard;
+        float ink = glyph(floor(fract(h + floor(uTime*8.0)*.173)*12.0) + 4.0, ${row('ink')}.0, f, dFdx(g), dFdy(g)); if (ink < .4) discard;
+        gl_FragColor = vec4(uInk * (.45 + k*1.2) * uHow.w, k);
+      }` }));
+  mesh.frustumCulled = false; mesh.visible = false;
+  /** q: x, z (middle), w, l (full size), yaw, k (fill), color, glow */
+  mesh.show = q => { mesh.visible = !!q; if (!q) return; u.uAt.value.set(q.x, q.z, q.w / 2, q.l / 2); u.uHow.value.set(Math.sin(q.yaw ?? 0), Math.cos(q.yaw ?? 0), q.k ?? -1, q.glow ?? 1); u.uInk.value.set(q.color ?? color); };
+  return mesh;
+}

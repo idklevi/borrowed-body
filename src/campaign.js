@@ -1,4 +1,5 @@
-// All 24 scenes as data. Chapters 1 and 2 are playable; the rest are the plan each later chapter is built from.
+// All 24 scenes as data. A later chapter can change its own scenes through `scenes` in its rule file.
+import { LATER } from './chapters/index.js';
 // caches: guaranteed matter. drops: matter from robots. trays: units lent at the same time. spare: matter kept for the retrofit.
 const S = (id, chapter, name, goal, o) => ({ id, chapter, name, goal, caches: {}, drops: {}, trays: {}, spare: {}, rescues: [], sets: [], robots: [], built: false, ...o });
 export const CHAPTERS = ['Reject Bin', 'The Sorters', 'The Magnetic Floor', 'The Useful Ones', 'The Spare Matter', 'The Loading Docks', 'The Control Wing', 'The Final Impression'];
@@ -27,7 +28,7 @@ export const SCENES = [
   S('S22', 8, 'Sorting phase', 'Break both sorter latches', { checkpoint: 'CP14', caches: { S22_cache: 2 }, robots: ['compositor', 'sweeper'], music: 'M14' }),
   S('S23', 8, 'Compression and release', 'Stop the press', { checkpoint: 'CP15', caches: { S23_cache: 2 }, trays: { S23_left: 1, S23_right: 1 }, robots: ['compositor', 'magnet', 'blocker'], music: 'M14' }),
   S('S24', 8, 'The route you leave behind', 'Choose', { checkpoint: 'CP16', endings: ['A', 'B', 'C'], music: 'M15' }),
-];
+].map(s => LATER[s.chapter] ? { ...s, ...LATER[s.chapter].scenes[s.id], built: LATER[s.chapter].ready } : s);
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0), twice = a => a.filter((x, i) => a.indexOf(x) !== i);
 /** Every problem in the plan, in words. An empty list means it holds together. */
 export function check(scenes = SCENES, kinds = ['sweeper', 'crusher', 'magnet', 'collector', 'blocker', 'gantry', 'compositor']) {

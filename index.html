@@ -12,6 +12,7 @@
   #health{white-space:pre;font-weight:bold;line-height:1.2} #hp.low{color:var(--red)}
   #cells{display:flex;margin:6px 0 4px;white-space:pre;line-height:1.2} #cells i{font-style:normal;color:#5d6a73} #cells i.on{color:var(--teal);font-weight:bold} #cells i.step{margin-left:10px}
   #shape{font-weight:bold;letter-spacing:2px;color:var(--teal);transform-origin:left;display:inline-block}
+  #needs{white-space:pre;font-size:13px;color:var(--gold);margin-top:4px} #needs.off{display:none} #pick{align-items:center;gap:4px} #pick button{padding:6px 8px}
   #goal{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 12px #000;padding:0 290px} #goal:not(:empty)::before{content:'> '} #goal{left:50%;right:auto;transform:translateX(-50%);padding:2px 12px;background:var(--back);max-width:calc(100vw - 640px);width:max-content}
   #task{position:absolute;left:50%;top:56px;width:280px;margin-left:-140px;text-align:center;transition:opacity .3s} #task{white-space:nowrap} #taskbar{display:block;font-style:normal;font-weight:bold;color:var(--gold)} #taskbar.bad{color:#b48cff} #taskname{font-size:14px;text-shadow:0 0 6px #000}
   #low{position:absolute;left:0;right:0;bottom:34px;display:grid;justify-items:center;gap:10px;text-align:center;padding:0 24px}
@@ -30,19 +31,19 @@
 </style>
 <div id="load" role="status">Casting the type</div>
 <div id="hud" class="off">
-  <div id="body"><div id="health" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><div id="hp"></div></div><div id="cells" role="img"></div><span id="shape"></span></div>
+  <div id="body"><div id="health" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><div id="hp"></div></div><div id="cells" role="img"></div><span id="shape"></span><div id="needs" class="off"></div></div>
   <div id="goal" role="status"></div>
   <div id="task" class="off"><span id="taskname"></span><div><i id="taskbar"></i></div></div>
   <div id="over"></div><div id="oversmall"></div>
   <div id="low"><div id="note" role="status"></div><div id="line" aria-live="polite"></div><div id="hint"></div><div id="holdbar" class="off"><i id="hold"></i></div></div>
 </div>
-<div id="title" class="page"><h1 aria-label="Borrowed Body"><pre id="art" aria-hidden="true"></pre></h1><p>Your body is made of loose type. Grow to break things. Shed pieces to slip through, to hit, or to help.</p><div class="row"><button id="go">Play</button><button id="new" class="plain" hidden>Start over</button><button id="skip" class="plain">Start at Chapter 2</button></div><p class="soft"><span id="where">Chapter 1: Reject Bin</span>. Keyboard and mouse. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div>
+<div id="title" class="page"><h1 aria-label="Borrowed Body"><pre id="art" aria-hidden="true"></pre></h1><p>Your body is made of loose type. Grow to break things. Shed pieces to slip through, to hit, or to help.</p><div class="row"><button id="go">Play</button><button id="new" class="plain" hidden>Start over</button></div><div class="row" id="pick"><span class="soft">Start at chapter</span></div><p class="soft"><span id="where">Chapter 1: Reject Bin</span>. Keyboard and mouse. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div>
 <div id="pause" class="page off" inert><h2>Paused</h2>
   <dl><dt>WASD or arrows</dt><dd>Move</dd><dt>Click or J</dt><dd>Strike</dd><dt>Space, Shift, right-click</dt><dd>Dash</dd><dt>Q</dt><dd>Throw off a piece. Hold for more</dd><dt>R</dt><dd>Call your pieces back</dd><dt>Hold E</dt><dd>Lend or give</dd></dl>
-  <div><label><input type="checkbox" id="gentle"> Gentle mode: hits hurt half as much</label><label><input type="checkbox" id="shake"> Screen shake</label><label><input type="checkbox" id="sound"> Sound</label><label>Picture detail <select id="detail"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label></div>
+  <div><label><input type="checkbox" id="gentle"> Gentle mode: hits hurt half as much</label><label><input type="checkbox" id="shake"> Screen shake</label><label><input type="checkbox" id="sound"> Sound</label><label>Music <input type="range" id="music" min="0" max="100"></label><label>Effects <input type="range" id="effects" min="0" max="100"></label><label>Picture detail <select id="detail"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label></div>
   <div class="row"><button id="resume">Resume</button><button id="room" class="plain">Restart this scene</button><button id="all" class="plain">Start over</button></div></div>
 <div id="end" class="page off" inert><h2 id="endtitle"></h2><p id="endtext"></p><p id="score" class="soft"></p>
-  <ol><li>What made you change your body?</li><li>What would you do differently?</li></ol>
+  <p id="thanks" class="soft" hidden>Thank you for playing. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p>
   <textarea id="notes" readonly aria-label="Play notes"></textarea><p class="soft">These notes stay on this computer. Nothing is sent.</p>
   <div class="row"><button id="next" hidden>Go on to Chapter 2</button><button id="more">Play again</button><button id="copy" class="plain">Copy play notes</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>

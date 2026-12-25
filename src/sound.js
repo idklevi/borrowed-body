@@ -146,19 +146,21 @@ function wind(ctx, out) {
 export async function loadSound(list = SOUNDS) {
   const bank = {}, last = {}, lastTime = {}, ear = { x: 0, z: 0 };
   await Promise.all(Object.entries(list).map(async ([name, s]) => { bank[name] = await Promise.all(Array.from({ length: s.variants }, () => render(s))); }));
-  let ctx = null, master = null, muted = false;
+  let ctx = null, master = null, muted = false; const buses = {}, levels = { effects: 1, music: .55, air: .5 };
   try { muted = localStorage.getItem('muted') === '1'; } catch { /* storage blocked: start with sound on */ }
 
   return {
     ear, bank,
     get muted() { return muted; },
     get state() { return ctx?.state ?? 'locked'; },
+    /** The audio context and the three volumes: effects, music, air. They are null until the first click or key. */
+    get ctx() { return ctx; }, bus: k => buses[k] ?? null, level(k, v) { levels[k] = v; buses[k]?.gain.setTargetAtTime(v, ctx.currentTime, .05); },
     /** Browsers only allow sound after a key press or click, so call this from those events. */
     unlock() {
       if (!ctx) {
         ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
         const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .12;
-        master.connect(limit).connect(ctx.destination); wind(ctx, master);
+        master.connect(limit).connect(ctx.destination); for (const k in levels) { buses[k] = ctx.createGain(); buses[k].gain.value = levels[k]; buses[k].connect(master); } wind(ctx, buses.air);
       }
       if (ctx.state !== 'running' && !document.hidden) ctx.resume();
     },
@@ -170,14 +172,14 @@ export async function loadSound(list = SOUNDS) {
     },
     /** Play a sound, placed at `at` {x, z} if given. Returns a function that cuts it short. */
     play(name, at = null) {
-      if (ctx?.state !== 'running') return () => {};
+      if (ctx?.state !== 'running' || !bank[name]) return () => {};
       if (ctx.currentTime - (lastTime[name] ?? -9) < (list[name].gap ?? 0)) return () => {};
       lastTime[name] = ctx.currentTime;
       const takes = bank[name]; let i = Math.floor(Math.random() * takes.length);
       if (i === last[name]) i = (i + 1) % takes.length; last[name] = i;                // never the same variant twice running
       const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), { pan, gain } = place(at, ear);
       s.buffer = takes[i]; s.playbackRate.value = rand(.95, 1.05); g.gain.value = gain; p.pan.value = pan;
-      s.connect(g).connect(p).connect(master); s.start();
+      s.connect(g).connect(p).connect(buses.effects); s.start();
       return () => { g.gain.setTargetAtTime(0, ctx.currentTime, .02); try { s.stop(ctx.currentTime + .12); } catch { /* already over */ } };
     },
   };

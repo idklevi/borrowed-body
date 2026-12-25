@@ -12,6 +12,11 @@ const SHAPE = {                                          // tall: height over wi
   pip:      { tall: 1.0,  low: .80, top: .70, arm: .15,  foot: .055, reach: .92, lean: .04, stance: .5, bend: .7 },
   dot:      { tall: .98,  low: .78, top: .80, arm: .08,  foot: .070, reach: .7, lean: .02, stance: .5, bend: .4 },
   tick:     { tall: 1.42, low: 1.0, top: 1.0, arm: .085, foot: .050, reach: .62, lean: .06, stance: .62, bend: .9, square: 1 },
+  kit:      { tall: 1.25, low: .62, top: .95, arm: .12, foot: .055, reach: .86, lean: .05, stance: .55, bend: .7, square: .5 },
+  loop:     { tall: .80, low: .92, top: .86, arm: .10, foot: .060, reach: .8, lean: .02, stance: .6, bend: .5 },
+  worker:   { tall: 1.15, low: .70, top: .80, arm: .15, foot: .055, reach: .95, lean: .06, stance: .55, bend: .7 },
+  mara:     { tall: .92, low: .72, top: .84, arm: .19, foot: .055, reach: 1.0, lean: .10, stance: .6, bend: .7 },
+  gauge:    { tall: 1.55, low: .92, top: 1.0, arm: .13, foot: .050, reach: .95, lean: .0, stance: .6, bend: .15, square: 1 },
   nim:      { tall: 2.05, low: .50, top: .34, arm: .055, foot: .045, reach: .50, lean: .0, stance: .34, bend: 1.0, curve: 1.25 },
 };
 const DEEP = .84, Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0);

@@ -8,16 +8,12 @@ import { KINDS, MAGNET, makeEnemy } from './enemies.js';
 import { BELT, GAP, PADDLE, PRESS, ROOMS, SPOTS, TRAYS, makeWalls } from './level.js';
 import { goal2, near2, script2, setup2, use2 } from './chapter2.js';
 import { SCENES } from './campaign.js';
+import { LATER } from './chapters/index.js';
+import { R, clamp, flat, over } from './kit.js';
 import { newStory, rescue } from './story.js';
 
-export const R = {
-  speed: 4.2, accel: 12, turn: 14, health: 100, safe: .8,
-  swing: .40, hitFrom: .36, hitTo: .66, buffer: .18, arc: 1.15,
-  throwSpeed: 17, throwRange: 7, throwRest: .26, throwHurt: .45, call: 18, callSpeed: 17, callHurt: .35,
-  lend: .3, lever: .5, jam: 6, lift: 24, attackers: 2, crowd: { light: 1, balanced: 2, heavy: 4 }, press: 18, paddle: 12, grab: 8, latch: 1.3, crank: 18, shelf: 14, bin: .8,
-};
-export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clamp = (v, a, b) => Math.min(Math.max(v, a), b);
-export const over = (p, b, m = 0) => p.x > b.x0 - m && p.x < b.x1 + m && p.z > b.z0 - m && p.z < b.z1 + m;
+export { R, flat, clamp, over };
+const CHAPTER2 = { setup: setup2, script: script2, near: near2, use: use2, goal: goal2 };
 // What arrives while the lift comes down: how far down it is, what, where from, and whether it goes for a tray
 const WAVES = [[.03, 'sweeper', -11.5, -74.5, 'tray'], [.06, 'sweeper', 7.5, -74.5, 'tray'], [.38, 'crusher', -2, -74.5], [.55, 'sweeper', -11.5, -74.5, 'tray'], [.72, 'sweeper', 7.5, -74.5]];
 
@@ -31,7 +27,7 @@ export class Game {
     this.p = { ...ROOMS[0].spawn, vx: 0, vz: 0, kx: 0, kz: 0, yaw: Math.PI, form: 'light', swing: -1, dur: 1, cut: 0, want: 0, rest: 0 };
     this.enter(0);
   }
-  load(chapter) { Object.assign(this, makeWalls(chapter)); this.chapter = chapter; this.flight = this.posts = null; }
+  load(chapter) { Object.assign(this, makeWalls(chapter)); this.chapter = chapter; this.C = chapter === 2 ? CHAPTER2 : LATER[chapter] ?? null; this.flight = this.posts = null; }
   say(type, data = {}) { this.events.push({ type, ...data }); }
   line(who, text) { this.say('line', { who, text }); }
   get form() { return FORMS[this.p.form]; }
@@ -47,7 +43,7 @@ export class Game {
   }
   snapshot() { return structuredClone({ room: this.room, ledger: this.ledger.save(), story: this.story, stats: this.stats, jamLeft: this.jamLeft, jam: this.jam.open ?? false }); }
   restore(s) {
-    this.room = s.room; if (this.chapter !== ROOMS[s.room].chapter) this.load(ROOMS[s.room].chapter); this.ledger = Ledger.load(s.ledger); this.story = structuredClone(s.story); this.jamLeft = s.jamLeft; if (this.jam.kind) this.jam.open = s.jam; this.pip = { state: s.room ? 'with' : 'near' };
+    this.room = s.room; if (this.chapter !== ROOMS[s.room].chapter) this.load(ROOMS[s.room].chapter); this.ledger = Ledger.load(s.ledger); this.story = { ...newStory(), ...structuredClone(s.story) }; this.jamLeft = s.jamLeft; if (this.jam.kind) this.jam.open = s.jam; this.pip = { state: s.room ? 'with' : 'near' };
     this.vitals.reset(); this.dash.reset(); this.enemies = []; this.place(); this.setup();
   }
   place() { Object.assign(this.p, ROOMS[this.room].spawn, { vx: 0, vz: 0, kx: 0, kz: 0, yaw: Math.PI, swing: -1, form: formOf(this.ledger.body) }); }
@@ -56,26 +52,29 @@ export class Game {
   /** Go on to the next chapter with the body and the friends you have. */
   advance() { const i = this.room + 1; this.load(ROOMS[i].chapter); this.done = false; this.jamLeft = R.jam; this.ledger.leave(); this.room = i; this.place(); this.enter(i); }
   /** Begin at a later scene, with an ordinary body. */
-  startAt(i, body = 5) { this.reset(); this.ledger = new Ledger(body); for (const s of SCENES.slice(0, i)) for (const who of s.rescues) rescue(this.story, who); this.room = i - 1; this.events = []; this.advance(); }
+  startAt(i, body = 5, all = true) {
+    this.reset(); this.ledger = new Ledger(body); for (const s of SCENES.slice(0, i)) { for (const who of s.rescues) rescue(this.story, who); if (all) { for (const k of s.sets) this.story[k] = true; for (const id in s.spare) this.ledger.bank(id, s.spare[id]); } }
+    if (i < 6) this.ledger = new Ledger(body);                    // Chapter 2 on its own starts with nothing set aside
+    this.room = i - 1; this.events = []; this.advance(); }
   /** Put the scene back exactly as it was when you walked in. */
   retry() { if (this.done) return; this.stats.retries++; this.restore(this.saved); this.say('retry'); }
   /** Carry on from a save. */
   resume(s) { this.reset(); this.stats = structuredClone(s.stats); this.restore(s); this.saved = this.snapshot(); this.events = []; this.say('enter', { room: s.room, lost: 0 }); }
   setup() {
-    this.t = 0; this.near = null; this.hold = 0; this.lift = 0; this.waves = 0; this.fullFor = 0; this.trail = []; this.told = {}; this.rng = this.seed + this.room * 101; this.batted = {}; this.captive = null; this.shut = false; this.friends = {}; this.gate = false; this.bridge.open = this.dock.open = false;
+    this.t = 0; this.near = null; this.hold = 0; this.lift = 0; this.waves = 0; this.fullFor = 0; this.trail = []; this.told = {}; this.rng = this.seed + this.room * 101; this.batted = {}; this.captive = null; this.shut = false; this.closed = {}; this.targets = []; this.marks = {}; this.zones = []; this.cast = {}; this.ride = 0; this.cue = this.air = this.shot = null; this.friends = {}; this.gate = false; for (const id in this.spans) this.spans[id].open = false;
     this.doors.forEach((d, i) => { d.open = i === 0 && this.room === 0; });
     const L = this.ledger, c = this.scene.caches, r = this.room; for (const id in this.scene.trays) L.addSocket(id, this.scene.trays[id]);
     if (r === 0) L.mint('S01_cache', c.S01_cache, { x: 6.6, z: -6 });
     if (r === 1) { L.mint('S02_cache', c.S02_cache, { x: 7.8, z: -35 }); this.spawn('sweeper', { x: -5.5, z: -21.5 }, 'S02_first'); }
     if (r === 2) L.mint('S03_cache', c.S03_cache, { x: 7, z: -60.4 });
     if (r) Object.assign(this.pip, { state: 'with', x: this.p.x + .9, z: this.p.z + .9, goals: null });
-    if (r > 2) setup2(this);
+    this.C?.setup(this);
   }
   spawn(kind, at, id) { const e = makeEnemy(kind, { ...at, drop: this.scene.drops[id] ?? 0, tough: this.chapter > 1 }, id); this.enemies.push(e); this.say('spawn', { at: { ...e.pos }, kind }); return e; }
   tray(id) { return this.ledger.sockets[id]; }
   full(id) { const s = this.tray(id); return !!s && s.held >= s.need; }
   /** Trays of this scene that can be used right now. */
-  get trays() { return this.done || this.shut || (this.room === 0 && !this.told.fallen) || this.room === 2 && this.lift === 1 ? [] : Object.keys(this.scene.trays).map(id => ({ id, ...TRAYS[id], ...this.tray(id) })); }
+  get trays() { return this.done || this.shut || (this.room === 0 && !this.told.fallen) || this.room === 2 && this.lift === 1 ? [] : Object.keys(this.scene.trays).filter(id => !this.closed[id]).map(id => ({ id, ...TRAYS[id], ...this.tray(id) })); }
   script() {
     const t = this.t, p = this.p, r = this.room, once = (k, when, f) => { if (when && !this.told[k]) { this.told[k] = t || 1e-3; f(); } }, first = this.stats.retries === 0 || !this.met?.[r]; if (t > 6) (this.met ??= {})[r] = true;
     if (r === 0) {
@@ -106,7 +105,7 @@ export class Game {
       once('ready', this.lift === 1, () => { this.dock.open = true; this.say('lift', { at: SPOTS.lift }); this.enemies.forEach(e => { if (!e.dead) e.go('dead'); }); this.line('Pip', 'It’s here! Get on, get on!'); this.pip.goals = [{ x: -2, z: -75 }, { x: -3.2, z: -77.6 }]; ids.forEach(id => this.sendBack(id)); });
       if (this.gate && !this.done) { this.ledger.leave(); this.done = true; this.say('won'); this.line('Pip', 'So... which way is out?'); }
     }
-    if (r > 2) return script2(this, once, first) ?? this.walkOn();
+    if (this.C) return this.C.script(this, once, first) ?? this.walkOn();
     this.walkOn();
   }
   walkOn() {
@@ -118,7 +117,7 @@ export class Game {
     const r = this.room, p = this.p; if (this.done || this.dead) return '';
     if (r === 0) return !this.told.foe ? 'Step off the belt' : this.alive.length ? 'Break the Sweeper' : this.ledger.spare < 1 ? 'Eat the loose type to grow' : !this.full('S01_shutter') && !this.told.past ? 'Lend the tray 1 piece to hold the shutter up' : 'Get Pip to the service lift';
     if (r === 1) return p.z > this.bridge.z0 ? (this.bridge.open ? 'Cross the bridge' : 'Throw a piece into the far tray to push the bridge out') : p.z < GAP.z0 ? 'Get Pip to the service lift' : this.jam.open ? 'Through the hole' : p.form === 'light' ? 'Slip through the narrow gap, or smash the cracked block' : 'Smash the cracked block, or shed pieces and take the narrow gap';
-    if (r > 2) return goal2(this);
+    if (this.C) return this.C.goal(this);
     if (this.lift === 1) return 'Get on the lift with Pip'; const n = 2 - this.tray('S03_left').held - this.tray('S03_right').held; return n === 2 ? 'Lend a piece to both trays to bring the lift down' : n ? 'The lift stopped. Fill the empty tray' : 'Keep them off the trays';
   }
 
@@ -133,6 +132,7 @@ export class Game {
   aim(range) {                                         // turn toward whoever you most likely meant
     const p = this.p; let best = null, score = Infinity;
     for (const e of this.alive) { const d = flat(e.pos, p) - e.radius, off = Math.abs(wrap(Math.atan2(e.pos.x - p.x, e.pos.z - p.z) - p.yaw)); if (d > range || (off > 1.3 && d > 1.3) || !sees(p, e.pos, this.boxes)) continue; const s = d + off * 2; if (s < score) { score = s; best = e; } }
+    if (!best) for (const t of this.targets) { const d = flat(t, p) - t.radius, off = Math.abs(wrap(Math.atan2(t.x - p.x, t.z - p.z) - p.yaw)); if (!t.broken && t.open && d < range && off < 1.3 && d + off * 2 < score) { score = d + off * 2; best = { pos: t }; } }
     if (best) p.yaw = Math.atan2(best.pos.x - p.x, best.pos.z - p.z); return best;
   }
   move(dt, i) {
@@ -147,12 +147,32 @@ export class Game {
     this.pulled = null;
     if (dashing) { dx = this.dash.dir.x * leap; dz = this.dash.dir.z * leap; p.vx = this.dash.dir.x * R.speed * f.speed; p.vz = this.dash.dir.z * R.speed * f.speed; }
     else for (const m of this.enemies) if (m.pulling && m.sight && !m.dead) { const d = flat(m.pos, p) || 1, v = MAGNET.force * f.pull; this.pulled = m; if (d > 1) { dx += (m.pos.x - p.x) / d * v * dt; dz += (m.pos.z - p.z) / d * v * dt; } }
-    if (!dashing && !this.done) dz += this.carried(p) * dt;
+    if (!dashing && !this.done) { dz += this.carried(p) * dt; const w = this.C?.drift?.(this, p); if (w) { dx += w.x * dt; dz += w.z * dt; } }
     if (p.swing >= 0) { const q = p.swing / p.dur; if (q < .5) { dx += Math.sin(p.yaw) * 1.5 * dt; dz += Math.cos(p.yaw) * 1.5 * dt; } }
     const steps = Math.ceil(Math.max(Math.hypot(dx, dz) / .12, 1)), wasX = p.x, wasZ = p.z;
     for (let s = 0; s < steps; s++) step(p, dx / steps, dz / steps, f.radius, this.boxes);
     if (!dashing) for (const m of this.alive) { if (m.state === 'form') continue; const d = flat(m.pos, p), r = m.radius + f.radius * .8; if (d < r && d > 1e-4) { const q = m.kind === 'crusher' ? 1 : .5; step(p, (p.x - m.pos.x) / d * (r - d) * q, (p.z - m.pos.z) / d * (r - d) * q, f.radius, this.boxes); m.pos.x -= (p.x - m.pos.x) / d * (r - d) * (1 - q); m.pos.z -= (p.z - m.pos.z) / d * (r - d) * (1 - q); } }
     p.speed = Math.hypot(p.x - wasX, p.z - wasZ) / dt; this.swing(dt);
+  }
+  // ───────── parts any chapter can use ─────────
+  /** Something that can be struck: a latch, a clamp, a node. at: id, x, z, radius, hp, open (false means armoured), down(g) runs once when it breaks. */
+  target(o) { const t = { radius: .6, hp: 3, open: true, broken: false, hit: -9, ...o }; t.max = t.hp; this.targets.push(t); return t; }
+  hitTarget(t, damage, power, how) {
+    if (t.broken) return false; t.hit = this.t; if (!t.open) { this.say('clang', { at: { x: t.x, z: t.z }, id: t.id }); return false; }
+    t.hp -= damage; t.broken = t.hp <= 1e-6; this.say(t.broken ? 'broken' : 'chip2', { at: { x: t.x, z: t.z }, id: t.id, left: Math.max(t.hp / t.max, 0), heavy: power > 1, how }); if (t.broken) t.down?.(this, t); return true;
+  }
+  /** Someone small who follows you. */
+  addFriend(who, at) { return this.friends[who] = { state: 'with', x: at.x, z: at.z, yaw: 0, goals: null }; }
+  get party() { return [this.pip, ...Object.values(this.friends)].filter(f => f.state === 'with'); }
+  /** Walk everyone who follows you along a path, spread out. They wait at the end until goals is set to null. */
+  send(...path) { this.party.forEach((f, i) => { f.goals = path.map(q => ({ x: q.x + (i - 1) * .9, z: q.z + (i % 2) * .8 })); }); }
+  /** Someone who does not follow you: Mara, Gauge, a worker. Give goals to make them walk. look: 'you', or a yaw. */
+  actor(who, o) { return this.cast[who] = { x: 0, z: 0, y: 0, yaw: 0, goals: [], look: 'you', pose: null, moving: false, speed: 2.4, ...o }; }
+  /** Run the tug of war for this.captive. Returns true while it is being lost. Every hit on a latched Collector loosens it. */
+  guard(dt) {
+    const c = this.captive; if (!c || c.open) return false;
+    if (c.grab < 1) c.grab = c.held ? Math.min(c.grab + dt / (c.time ?? R.grab), 1) : Math.max(c.grab - dt * .06, 0); c.held = false; if (c.grab < 1) return false;
+    if (!c.gone) { this.stats.taken = (this.stats.taken ?? 0) + 1; this.say('taken', { at: c.at, what: c.name }); } c.gone += dt; if (c.gone > 1.6) this.retry(); return true;
   }
   /** How fast the belt under a place is moving. */
   carried(q) { for (const b of this.layout.belts) if (b.room === this.room && over(q, b)) return b.v; return 0; }
@@ -161,6 +181,7 @@ export class Game {
     if (q > .2 && !p.whoosh) { p.whoosh = true; this.say('swing', { heavy }); }
     if (q >= R.hitFrom && q - dt / p.dur <= R.hitTo) {
       for (const e of this.alive) if (!p.struck.includes(e.key) && inArc(p, p.yaw, e.pos, f.reach, heavy ? 1.45 : R.arc, e.radius)) { p.struck.push(e.key); this.strike(e, f.damage, p, f.power, 'hit'); }
+      for (const t of this.targets) if (!t.broken && !p.struck.includes(t.id) && inArc(p, p.yaw, t, f.reach, heavy ? 1.45 : R.arc, t.radius)) { p.struck.push(t.id); this.hitTarget(t, f.damage, f.power, 'hit'); }
       const j = this.jam; if (!j.open && !p.struck.includes('jam')) { const at = { x: clamp(p.x, j.x0, j.x1), z: clamp(p.z, j.z0, j.z1) };
         if (flat(at, p) < f.reach && inArc(p, p.yaw, at, f.reach, 1.3)) { p.struck.push('jam'); this.jamLeft -= heavy ? 3 : f.damage; this.say('chip', { at, heavy }); if (this.jamLeft <= 1e-6) { j.open = true; this.stats.breaks++; this.say('broke', { at: SPOTS.jam }); } } }
       if (heavy && !p.struck.includes('slam')) { p.struck.push('slam'); this.say('slam', { at: { x: p.x + Math.sin(p.yaw) * 1.3, z: p.z + Math.cos(p.yaw) * 1.3 }, mine: true }); }
@@ -169,6 +190,7 @@ export class Game {
   }
   /** The press over the belt, and the sorting paddle that turns round the chute. Both hit robots too. */
   machines(dt) {
+    if (this.C) return this.C.machines?.(this, dt);
     const p = this.p, foes = this.alive, bat = (e, hurt, from) => { if ((this.batted[e.key] ?? -9) > this.t - 1) return; this.batted[e.key] = this.t; this.strike(e, hurt, from, 2, 'machine'); };
     if (this.room === 0) { const k = this.t % PRESS.every, down = k >= PRESS.warn && k - dt < PRESS.warn; this.press = k < PRESS.warn ? k / PRESS.warn : -(k - PRESS.warn); if (down) { this.say('press', { at: { x: -7.8, z: -6.8 } }); if (over(p, PRESS, .2)) this.hurt(R.press, { x: -9.4, z: p.z }); for (const e of foes) if (over(e.pos, PRESS, .2)) bat(e, 3, { x: -9.4, z: e.pos.z }); } }
     if (this.room === 1) {
@@ -177,7 +199,7 @@ export class Game {
     }
   }
   strike(e, damage, from, power, how) {
-    if (!e.hurt(damage, from, power)) return false; if (e.latched && this.captive) this.captive.grab = Math.max(this.captive.grab - damage * .12, 0); this.say(e.dead ? 'kill' : 'hit', { at: { ...e.pos }, from: { x: from.x, z: from.z }, kind: e.kind, how, power, key: e.key });
+    if (!e.hurt(damage, from, power)) return false; if (e.latched && this.captive) this.captive.grab = Math.max(this.captive.grab - damage * .12, 0); this.say(e.dead ? 'kill' : 'hit', { at: { ...e.pos }, from: { x: from.x, z: from.z }, kind: e.kind, how, power, key: e.key, blocked: !!e.blocked });
     if (e.dead && e.drop) this.ledger.mint(e.key, e.drop, e.pos); return true;
   }
 
@@ -206,6 +228,7 @@ export class Game {
         const s = q.state === 'fly' && !q.to && q.mine && !q.knocked && this.trays.find(s => s.held < s.need && flat(s, q) < .85); if (s && L.catch(s.id, q)) { this.stats.firstLend ||= this.stats.time; this.say('caught', { at: { x: s.x, z: s.z } }); continue; }
         if (q.state === 'fly' && !q.to) for (const e of this.alive) if (!q.struck.includes(e.key) && flat(e.pos, q) < e.radius + .35) {
           q.struck.push(e.key); const jam = e.pulling; this.strike(e, R.throwHurt, before, 1, 'throw'); if (jam && !e.dead) { e.choke(); this.say('choke', { at: { ...e.pos } }); } this.land(q); break; }
+        if (q.state === 'fly' && !q.to && !q.knocked) { const t = this.targets.find(t => !t.broken && flat(t, q) < t.radius + .25); if (t) { this.hitTarget(t, R.throwHurt, 0, 'throw'); this.land(q); } }
         if (q.state === 'fly' && (q.gone > (q.to ? 14 : R.throwRange) || (q.to && flat(q.to.pos, q) < .7))) this.land(q);
       } else if (q.state === 'home') {
         const d = flat(q, q.home), go = 11 * dt; q.y += (.9 - q.y) * (1 - Math.exp(-6 * dt)); if (d <= go) { Object.assign(q, { x: q.home.x, z: q.home.z, state: 'rest', age: 0 }); this.say('land', { at: { x: q.x, z: q.z } }); } else { q.x += (q.home.x - q.x) / d * go; q.z += (q.home.z - q.z) / d * go; }
@@ -218,7 +241,7 @@ export class Game {
     }
   }
   land(q) {
-    q.age = 0; q.to = null; const drop = !this.layout.deckAt(q.x, q.z) && !(this.bridge.open && over(q, this.bridge)) && !(this.dock.open && over(q, this.dock));
+    q.age = 0; q.to = null; const drop = !this.layout.deckAt(q.x, q.z) && !Object.values(this.spans).some(b => b.open && over(q, b));
     if (drop && q.mine) { q.state = 'home'; q.home = this.ashore(q); return; }         // nothing is ever lost over the edge: it swings back onto the nearest deck
     q.state = 'rest'; if (drop) Object.assign(q, this.ashore(q)); this.say('land', { at: { x: q.x, z: q.z } }); }
   /** The nearest free place on a deck. */
@@ -236,12 +259,12 @@ export class Game {
     const p = this.p, L = this.ledger; let near = null;
     for (const s of this.trays) if (!s.far && s.held < s.need && flat(p, s) < 1.9) near = { id: s.id, time: R.lend, at: TRAYS[s.id], text: L.spare ? 'Hold E to lend 1 piece. You get it back' : 'You have nothing to spare. Eat loose type, or press R' };
     if (this.room === 2 && this.lift === 1 && over(p, this.dock, -.3) && this.pip.z < -76.6) near = { id: 'lever', time: R.lever, at: SPOTS.lift, text: 'Hold E to send the lift up' };
-    if (this.room > 2) near = near2(this) ?? near;
+    if (this.C) near = this.C.near?.(this) ?? near;
     if (near?.id !== this.near?.id) this.hold = 0; this.near = near; if (!near) return;
     const can = near.free || near.id === 'lever' || L.spare > 0;
     if (!i.act || !can) { this.hold = Math.max(this.hold - dt * 3, 0); return; }
     this.hold += dt; if (this.hold < near.time) return; this.hold = 0;
-    if (near.id === 'lever') this.gate = true; else if (near.free) use2(this, near.id); else if (L.deposit(near.id)) { this.stats.firstLend ||= this.stats.time; this.say('lend', { from: { ...p }, at: near.at, n: 1 }); }
+    if (near.id === 'lever') this.gate = true; else if (near.free) this.C.use(this, near.id); else if (L.deposit(near.id)) { this.stats.firstLend ||= this.stats.time; this.say('lend', { from: { ...p }, at: near.at, n: 1 }); }
   }
 
   // ───────── everyone else ─────────
@@ -260,14 +283,19 @@ export class Game {
       if (e.kind === 'magnet') {
         const ev = e.update(dt, p, { alive: !this.dead, boxes: this.boxes, collide }); if (ev === 'warn' || ev === 'pull') this.say(ev === 'warn' ? 'hum' : 'pull', { at: { ...e.pos } });
         if (ev === 'take') this.steal(e); if (e.pulling && e.sight && flat(e.pos, p) < e.radius + this.form.radius + .35 && this.hurt(KINDS.magnet.damage, e.pos)) this.steal(e);
+      } else if (e.kind === 'blocker') {
+        const mark = this.marks[e.wants], tries = !!mark && !mark.off && (flat(e.pos, p) > 2.6 || e.at === e.wants && e.state !== 'chase'), target = tries ? mark : p, state = e.state;
+        const ev = e.update(dt, target, { alive: !this.dead || tries, mayAttack: busy < crowd || state !== 'chase', collide, obstacles: this.around.filter(o => !mark || flat(o, mark) > .6) });
+        if (state === 'chase' && e.state === 'windup') { busy++; e.at = tries ? e.wants : 'you'; this.say('warn', { at: { ...e.pos }, kind: e.kind }); } if (ev === 'charge') this.say('strike', { at: { ...e.pos }, kind: e.kind }); if (ev === 'crash') this.say('crash', { at: { ...e.pos } });
+        if (e.state === 'charge') { if (e.at !== 'you' && mark && !e.landed && flat(e.pos, mark) < e.radius + (mark.r ?? .8)) { e.landed = true; mark.hit?.(e, KINDS.blocker.damage); e.crash(); this.say('crash', { at: { ...e.pos } }); } else if (!e.landed && !this.dead && inArc(e.pos, e.yaw, p, e.radius + this.form.radius + .3, 1.1)) { if (this.hurt(KINDS.blocker.damage, e.pos)) e.landed = true; } }
       } else {
         if (e.kind === 'collector' && this.collect(e, dt, collide)) { e.moved += (flat(was, e.pos) / dt - e.moved) * (1 - Math.exp(-10 * dt)); continue; }
-        const tray = e.wants === 'tray' && lent.reduce((a, b) => !a || flat(b, e.pos) < flat(a, e.pos) ? b : a, null), tries = !!tray && flat(e.pos, p) > 1.8, target = tries ? tray : p, state = e.state;
-        const free = busy < crowd || state !== 'chase', ev = e.update(dt, target, { targetAlive: !this.dead || tries, mayAttack: free, collide, obstacles: this.around });
-        if (state !== 'windup' && e.state === 'windup') { busy++; e.at = tries ? tray.id : 'you'; this.say('warn', { at: { ...e.pos }, kind: e.kind }); }
+        const tray = e.wants === 'tray' && lent.reduce((a, b) => !a || flat(b, e.pos) < flat(a, e.pos) ? b : a, null), mark = !tray && this.marks[e.wants] && !this.marks[e.wants].off ? this.marks[e.wants] : null, tries = !!(tray ?? mark) && flat(e.pos, p) > 1.8, target = tries ? tray ?? mark : p, state = e.state;
+        const free = busy < crowd || state !== 'chase', ev = e.update(dt, target, { targetAlive: !this.dead || tries, mayAttack: free, collide, obstacles: mark ? this.around.filter(o => flat(o, mark) > .6) : this.around });
+        if (state !== 'windup' && e.state === 'windup') { busy++; e.at = tries ? tray?.id ?? 'mark' : 'you'; this.say('warn', { at: { ...e.pos }, kind: e.kind }); }
         if (state === 'windup' && e.state === 'strike') this.say('strike', { at: { ...e.pos }, kind: e.kind });
         if (state === 'strike' && e.state === 'recover' && e.kind === 'crusher') this.say('slam', { at: { x: e.pos.x + Math.sin(e.yaw) * 1.5, z: e.pos.z + Math.cos(e.yaw) * 1.5 } });
-        if (ev === 'strike') { if (e.at !== 'you') { const at = TRAYS[e.at]; if (this.ledger.eject(e.at, 1, { ...at, y: .7 }, { state: 'fly', dx: Math.sin(e.yaw + .5), dz: Math.cos(e.yaw + .5), gone: 4.5, struck: [e.key], knocked: true }).length) this.say('knocked', { at }); } else this.hurt(KINDS[e.kind].damage, e.pos); }
+        if (ev === 'strike') { if (e.at === 'mark') this.marks[e.wants]?.hit?.(e, KINDS[e.kind].damage); else if (e.at !== 'you') { const at = TRAYS[e.at]; if (this.ledger.eject(e.at, 1, { ...at, y: .7 }, { state: 'fly', dx: Math.sin(e.yaw + .5), dz: Math.cos(e.yaw + .5), gone: 4.5, struck: [e.key], knocked: true }).length) this.say('knocked', { at }); } else this.hurt(KINDS[e.kind].damage, e.pos); }
       }
       const belt = this.carried(e.pos); if (belt) { e.pos.z += belt * dt; collide(e.pos); }
       e.moved += (flat(was, e.pos) / dt - e.moved) * (1 - Math.exp(-10 * dt));
@@ -279,7 +307,7 @@ export class Game {
   /** A Collector goes for the cage while there is anyone in it. Hit it to loosen its grip. Returns false when it is after you instead. */
   collect(e, dt, collide) {
     const c = this.captive; if (!c || c.open || c.grab >= 1) return !!c && c.grab >= 1; const holding = flat(e.pos, c.at) < 1.75 && e.state !== 'stagger' && e.state !== 'form';
-    if (holding) { if (!e.latched) this.say('grabbing', { at: c.at }); e.latched = true; e.state = 'chase'; e.t += dt; e.sinceFlinch += dt; e.yaw = Math.atan2(c.at.x - e.pos.x, c.at.z - e.pos.z); e.pos.x += e.knock.x * dt; e.pos.z += e.knock.z * dt; const k = Math.exp(-9 * dt); e.knock.x *= k; e.knock.z *= k; collide(e.pos); c.held = true; }
+    if (holding) { if (!e.latched) this.say('grabbing', { at: c.at, what: c.name }); e.latched = true; e.state = 'chase'; e.t += dt; e.sinceFlinch += dt; e.yaw = Math.atan2(c.at.x - e.pos.x, c.at.z - e.pos.z); e.pos.x += e.knock.x * dt; e.pos.z += e.knock.z * dt; const k = Math.exp(-9 * dt); e.knock.x *= k; e.knock.z *= k; collide(e.pos); c.held = true; }
     else { e.latched = false; e.update(dt, c.at, { mayAttack: true, collide, obstacles: this.around.filter(o => flat(o, c.at) > .5) }); if (e.state === 'windup' || e.state === 'strike') e.go('chase'); }
     return true;
   }
@@ -289,6 +317,11 @@ export class Game {
   people(dt) {
     const p = this.p, last = this.trail[0]; if (!last || flat(last, p) > .15) { this.trail.unshift({ x: p.x, z: p.z }); this.trail.length = Math.min(this.trail.length, 60); }
     if (this.pip.state === 'with') this.walk(this.pip, 9, dt); Object.values(this.friends).forEach((f, i) => { if (f.state === 'with') this.walk(f, 17 + i * 8, dt); });
+    for (const a of Object.values(this.cast)) {
+      const to = a.goals?.[0], d = to ? flat(a, to) : 0; a.moving = d > .08; let yaw = a.yaw;
+      if (a.moving) { const k = Math.min(a.speed * dt / d, 1); yaw = Math.atan2(to.x - a.x, to.z - a.z); a.x += (to.x - a.x) * k; a.z += (to.z - a.z) * k; } else { a.goals?.shift(); yaw = a.look === 'you' ? Math.atan2(p.x - a.x, p.z - a.z) : a.look ?? a.yaw; }
+      a.yaw = wrap(a.yaw + wrap(yaw - a.yaw) * (1 - Math.exp(-7 * dt)));
+    }
   }
   /** Follow the trail you leave, or walk a set path. Reaching the end of a path means staying there. */
   walk(who, back, dt) {

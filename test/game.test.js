@@ -97,7 +97,7 @@ test('the reserve fills once per bin and never takes the core', () => { const L 
 test('saves survive a reload, and bad or blocked storage never throws', () => {
   const data = {}, saves = makeSaves(() => ({ getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; }, removeItem: k => delete data[k] })), g = inRoom(1, 5); run(g, 2, { x: 1, z: 0 }); assert.ok(saves.write(g.saved));
   const s = saves.read(), h = new Game(); h.resume(s); assert.equal(h.room, 1); assert.equal(h.mass, 5); assert.deepEqual(h.story.rescued, ['Pip']); assert.equal(h.ledger.total, h.ledger.minted); play(h); assert.ok(h.done);
-  for (const bad of ['', '{', 'null', '{"version":1,"room":1}', JSON.stringify({ ...s, version: 1, room: 9 }), JSON.stringify({ ...s, ledger: { ...s.ledger, body: 10 } })]) { data['borrowed-body'] = bad; assert.equal(saves.read(), null); }
+  for (const bad of ['', '{', 'null', '{"version":1,"room":1}', JSON.stringify({ ...s, version: 1, room: 99 }), JSON.stringify({ ...s, ledger: { ...s.ledger, body: 10 } })]) { data['borrowed-body'] = bad; assert.equal(saves.read(), null); }
   const blocked = makeSaves(() => { throw new Error('blocked'); }); assert.equal(blocked.read(), null); assert.equal(blocked.write(s), false); assert.deepEqual(blocked.settings(), {}); assert.ok(valid(s));
 });
 // ───────── Chapter 2 ─────────
