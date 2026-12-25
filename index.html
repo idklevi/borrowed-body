@@ -26,6 +26,7 @@
   textarea{width:min(640px,86vw);height:190px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:#141b21;border:1px solid #34414b;border-radius:5px;padding:10px;resize:none;box-sizing:border-box} ol{text-align:left;margin:0;padding-left:24px;max-width:600px}
   #load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;text-align:center;white-space:pre-line;background:#07090c;color:var(--teal);transition:opacity .6s} #load.done{opacity:0;pointer-events:none} a{color:inherit}
   @media (max-width:900px){#goal{top:118px;padding:0 20px} #task{top:178px}}
+  select{font:inherit;color:var(--ink);background:#2f3a43;border:0;border-radius:4px;padding:3px 8px} [hidden]{display:none!important}
 </style>
 <div id="load" role="status">Casting the type</div>
 <div id="hud" class="off">
@@ -35,11 +36,11 @@
   <div id="over"></div><div id="oversmall"></div>
   <div id="low"><div id="note" role="status"></div><div id="line" aria-live="polite"></div><div id="hint"></div><div id="holdbar" class="off"><i id="hold"></i></div></div>
 </div>
-<div id="title" class="page"><h1>BORROWED BODY</h1><p>Your body is made of loose type. Grow to break things. Shed pieces to slip through, to hit, or to help.</p><button id="go">Play</button><p class="soft">Keyboard and mouse. A short test level. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div>
+<div id="title" class="page"><h1>BORROWED BODY</h1><p>Your body is made of loose type. Grow to break things. Shed pieces to slip through, to hit, or to help.</p><div class="row"><button id="go">Play</button><button id="new" class="plain" hidden>Start over</button></div><p class="soft"><span id="where">Chapter 1: Reject Bin</span>. Keyboard and mouse. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div>
 <div id="pause" class="page off" inert><h2>Paused</h2>
   <dl><dt>WASD or arrows</dt><dd>Move</dd><dt>Click or J</dt><dd>Strike</dd><dt>Space, Shift, right-click</dt><dd>Dash</dd><dt>Q</dt><dd>Throw off a piece. Hold for more</dd><dt>R</dt><dd>Call your pieces back</dd><dt>Hold E</dt><dd>Lend or give</dd></dl>
-  <div><label><input type="checkbox" id="gentle"> Gentle mode: hits hurt half as much</label><label><input type="checkbox" id="shake"> Screen shake</label><label><input type="checkbox" id="sound"> Sound</label></div>
-  <div class="row"><button id="resume">Resume</button><button id="room" class="plain">Restart this room</button><button id="all" class="plain">Start over</button></div></div>
+  <div><label><input type="checkbox" id="gentle"> Gentle mode: hits hurt half as much</label><label><input type="checkbox" id="shake"> Screen shake</label><label><input type="checkbox" id="sound"> Sound</label><label>Picture detail <select id="detail"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label></div>
+  <div class="row"><button id="resume">Resume</button><button id="room" class="plain">Restart this scene</button><button id="all" class="plain">Start over</button></div></div>
 <div id="end" class="page off" inert><h2 id="endtitle"></h2><p id="endtext"></p><p id="score" class="soft"></p>
   <ol><li>What made you change your body?</li><li>What would you do differently?</li></ol>
   <textarea id="notes" readonly aria-label="Play notes"></textarea><p class="soft">These notes stay on this computer. Nothing is sent.</p>

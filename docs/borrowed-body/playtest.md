@@ -1,6 +1,8 @@
 # Playtest sheet for Gate 1
 
-Status: not started. Every result below is blank because nobody has played yet.
+Status: no outside player yet, so every result below is blank. The developer chose to go on without this test.
+
+The developer's own run of the first test level on 25 December 2026 does not count toward the targets: 2:04, no retries, 5 hits taken, no pieces thrown, 62% of the time heavy, smashed the block, helped Dot. Their comment was that the place felt like a box.
 
 ## How to run it
 
@@ -19,7 +21,7 @@ Status: not started. Every result below is blank because nobody has played yet.
 | First 60 seconds | 4 of 5 reach a first meaningful interaction without help | Most are confused about the goal or controls | |
 | Understanding size | 4 of 5 can explain why light or heavy helps | They think growing is only extra health | |
 | Tactics | 3 of 5 shed pieces on purpose during a fight, for a reason | Everyone stays heavy, or everyone stays light | |
-| The choice about Dot | 3 of 5 notice the cost, and act for a reason | They treat it as a switch | |
+| Lending | 4 of 5 understand that lent pieces come back | They avoid the trays, or think the piece is lost | |
 | Replay | 3 of 5 play again or ask for more without being asked | They finish only to be polite | |
 | Friction | Few accidental gifts or retries caused by the controls | The prompts need explaining | |
 | Clarity | 4 of 5 can point out an attack warning, a pickup and the tray | Letters hide the danger | |
@@ -40,7 +42,7 @@ If most players still see body size as a burden after one serious round of tunin
 | First piece lent | | | | | | | | |
 | Shed pieces on purpose in a fight? | | | | | | | | |
 | Gap or wall? | | | | | | | | |
-| Helped Dot? Why? | | | | | | | | |
+| Threw a piece to open the bridge without help? | | | | | | | | |
 | Retries | | | | | | | | |
 | What made you change your body? | | | | | | | | |
 | What would you do differently? | | | | | | | | |

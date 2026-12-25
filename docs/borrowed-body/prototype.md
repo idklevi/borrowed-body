@@ -1,5 +1,7 @@
 # Prototype: phases 1 and 2
 
+This describes the first test level, kept under the git tag `prototype-1`. [Chapter 1](chapter-1.md) has replaced it.
+
 Built on 25 December 2026. It covers the mechanical prototype and the short complete loop from the production bible. Gate 1 is still open, because it needs real players. The developer said the level was ready to show to other people on 25 December 2026.
 
 ## The level

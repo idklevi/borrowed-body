@@ -1,8 +1,8 @@
 # Borrowed Body
 
-You are Loose, a creature made of metal type. Every block in your body is matter you can use: grow heavy to smash a wall, throw off pieces to fit through a gap, lend some to open a cage, or give some away for good.
+You are Loose, a creature made of metal type. Every block in your body is matter you can use: grow heavy to smash a wall, throw off pieces to fit through a gap, or lend some to hold a door open for a friend.
 
-This is a test level, built to answer one question: is changing your body fun? It has five rooms and takes a few minutes. The full game has not been started.
+Chapter 1 is playable. It has three scenes and takes a few minutes. Seven more chapters are planned.
 
 ## Play
 
@@ -19,8 +19,10 @@ Open http://localhost:8793. You need an internet connection, because Three.js lo
 | Space, Shift or right-click | Dash. Nothing can hit you while you dash |
 | Q | Throw off a piece. Hold it to throw more |
 | R | Call your pieces back |
-| Hold E | Lend pieces to the tray, or give them to Dot |
-| Esc | Pause, restart the room, gentle mode, screen shake, sound |
+| Hold E | Lend a piece to a tray, or pull the lift's lever |
+| Esc | Pause, restart the scene, gentle mode, screen shake, sound, picture detail |
+
+The game saves in your browser at the start of each scene.
 
 ## Develop
 
@@ -35,16 +37,18 @@ npm test
 | Files | What they do |
 |---|---|
 | `src/matter.js`, `src/forms.js` | How much body you have, where every unit is, and what each size can do |
-| `src/game.js`, `src/level.js`, `src/walls.js` | The rules of the level. No graphics, so tests can run them |
+| `src/game.js`, `src/level.js`, `src/walls.js` | The rules of the chapter. No graphics, so tests can run them |
+| `src/campaign.js`, `src/story.js`, `src/saves.js` | All 24 planned scenes, what the story remembers, and saving |
 | `src/enemies.js`, `src/enemyBrain.js`, `src/dash.js` | Enemy behaviour and the dash |
-| `src/creature.js`, `src/robots.js`, `src/arena.js` | Loose, Pip and Dot, the machines, and the factory |
+| `src/creature.js`, `src/robots.js`, `src/arena.js` | Loose, Pip, the machines, and the factory |
 | `src/glyph.js`, `src/fx.js`, `src/post.js` | Drawing everything with letters |
 | `src/main.js`, `index.html`, `src/notes.js` | Controls, camera, screen text and play notes |
-| `test/bot.js` | A scripted player that finishes the level by each route |
+| `test/bot.js` | A scripted player that finishes the chapter by each route |
 
 ## Documents
 
 - [Phase 0 audit](docs/borrowed-body/phase-0-audit.md)
-- [What the prototype contains](docs/borrowed-body/prototype.md)
+- [Chapter 1: what is built and what is not](docs/borrowed-body/chapter-1.md)
+- [The first test level](docs/borrowed-body/prototype.md)
 - [Playtest sheet](docs/borrowed-body/playtest.md)
 - [Credits](CREDITS.md)

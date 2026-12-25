@@ -105,7 +105,7 @@ const CROWD_VERT = /* glsl */`
 // ───────────────────── 2. SURFACE GLYPH MATERIAL ─────────────────────
 // Characters live on the surface, in rest-pose space, and pick themselves by light.
 export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = false, fill = 0.05, side = THREE.FrontSide,
-                         emissive = 0, gain = 1, infect = 1, noise = 0, skin = 0x8a7060, poses = null, map = null, scenery = false, scroll = 0 }) {
+                         emissive = 0, gain = 1, infect = 1, noise = 0, skin = 0x8a7060, poses = null, map = null, scenery = false, cut = scenery, scroll = 0 }) {
   return new THREE.ShaderMaterial({ side,
     uniforms: { ...G,
       uRow: { value: row(ramp) }, uColor: { value: new THREE.Color(color) },
@@ -113,7 +113,7 @@ export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = fa
       uFill: { value: fill }, uEmissive: { value: emissive }, uGain: { value: gain },
       uInfect: { value: infect }, uNoise: { value: noise },
       uFlash: { value: 0 }, uWound: { value: 0 }, uGone: { value: 0 }, uPoses: { value: poses }, uMap: { value: map }, uScroll: { value: scroll } },
-    defines: { ...(map && { PICTURE: 1 }), ...(scenery && { SCENERY: 1 }), ...(useUV && { USE_GLYPH_UV: 1 }), ...(poses && { CROWD: 1 }) },
+    defines: { ...(map && { PICTURE: 1 }), ...(scenery && { SCENERY: 1 }), ...(cut && { CUT: 1 }), ...(useUV && { USE_GLYPH_UV: 1 }), ...(poses && { CROWD: 1 }) },
     vertexShader: /* glsl */`
       #include <common>
       #include <skinning_pars_vertex>
@@ -213,7 +213,7 @@ export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = fa
         }
         float h = hash(cell + SEED);
         if (h < GONE) discard;                            // dissolve letter by letter
-        #ifdef SCENERY
+        #ifdef CUT
           if (h < cutAway(vWorld)) discard;
         #endif
         float lum = clamp(pow(max(Lc,0.0),0.7)*uGain + (h-0.5)*0.14, 0.0, 0.999);
@@ -225,13 +225,13 @@ export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = fa
         // Infection: each cell flips once the front passes it. Edge cells burn red.
         float front = uInfect*1.5 - 0.25 - vRest.y*0.12;
         float k = h*0.35;
-        if (front < k) col = uSkin*(0.15+L);
+        if (uInfect < 1.0 && front < k) col = uSkin*(0.15+L);
         else if (front < k+0.10 && uInfect < 1.0) col = vec3(1.6,0.08,0.05)*(0.2+ink);
 
         col += FLASH*(0.12 + ink*1.3);
 
         #ifdef SCENERY
-          float fog = smoothstep(14.0, 42.0, distance(vWorld, uFire));                 // landmarks show from further off
+          float fog = smoothstep(24.0, 96.0, distance(vWorld, uFire));                 // landmarks show from further off
         #else
           float fog = smoothstep(9.0, 26.0, distance(vWorld, uFire));
         #endif
