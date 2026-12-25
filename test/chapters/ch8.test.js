@@ -90,3 +90,8 @@ test('S24: an ending can be skipped after two seconds, but not by the key that c
   const g = choice(); pick(g, 'B'); run(g, 6, { ...idle, act: true }); assert.equal(g.done, false); run(g, .3); run(g, .3, { ...idle, act: true }); assert.equal(g.done, true); assert.equal(g.story.ending, 'B');
   again(g); pick(g, 'A'); run(g, .4, { ...idle, attack: true }); assert.equal(g.done, false, 'not in the first two seconds'); run(g, 2); run(g, .3, { ...idle, attack: true }); assert.equal(g.done, true); balanced(g); assert.ok(T.still >= 1 && T.still <= 2 && LATCH.length === 2);
 });
+test('S23: the Blocker comes after a tray is part full, and its charge crosses the floor', () => {
+  let far = 0, from = null, met = false;
+  for (const seed of [1, 2, 3]) finish(8, { body: 5, seed, miss: .35, react: .35, each: g => { const e = g.alive.find(q => q.kind === 'blocker'); if (!e) { from = null; return; } if (!met) assert.ok(g.boss.charge[0] + g.boss.charge[1] > .25); met = true; if (e.state !== 'charge') { from = null; return; } from ??= { ...e.pos }; far = Math.max(far, Math.hypot(e.pos.x - from.x, e.pos.z - from.z)); } });
+  assert.ok(met && far > 1, `it went ${far.toFixed(2)}`);
+});
