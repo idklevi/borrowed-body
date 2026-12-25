@@ -8,9 +8,9 @@ const RUNS = TRACK.slice(1).map((q, i) => flat(q, TRACK[i])), END = RUNS.reduce(
 /** Where the cart is after s metres. */
 export const along = s => { let i = 0; while (i < RUNS.length - 1 && s > RUNS[i]) s -= RUNS[i++]; const a = TRACK[i], b = TRACK[i + 1], k = clamp(s / RUNS[i], 0, 1); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; };
 export const STOP = { points: RUNS[0], corner: RUNS[0] + RUNS[1], ferry: RUNS[0] + RUNS[1] + RUNS[2] + 11.2, over: RUNS[0] + RUNS[1] + RUNS[2] + 15.8, end: END };
-export const AT = { points: { x: 10.7, z: -19.6 }, lift: { x: 14.5, z: -60 }, rail: { x: -10.9, z: -55 }, panel: { x: 11, z: -55.4 }, door: { x: 0, z: -77 } };
+export const AT = { points: { x: 10.7, z: -19.6 }, lift: { x: 14.5, z: -60 }, rail: { x: -10.9, z: -55 }, panel: { x: 11, z: -64.2 }, door: { x: 0, z: -77 } };
 const SEATS = { Pip: [0, -.62], Tick: [-.58, -.2], Nim: [.58, -.2], Dot: [0, .02], Kit: [-.45, .58], Loop: [.45, .58] };
-const STAND = { Tick: [13.2, -58], Nim: [15.3, -57.9], Dot: [14.2, -58.5], Kit: [12.9, -59.4], Loop: [16.3, -58.8] }, HOME = { x: 13.6, z: -57.6 };
+const STAND = { Tick: [12.65, -57.9], Kit: [13.25, -58.9], Dot: [15, -58.8], Nim: [15.8, -57.9], Loop: [16.45, -58.6] }, HOME = { x: 14.25, z: -57.9 };
 
 const gap = (q, c) => Math.hypot(Math.max(Math.abs(q.x - c.x) - HALF, 0), Math.max(Math.abs(q.z - c.z) - HALF, 0));
 const place = (g, s) => { const c = g.cart, q = along(s), b = g.boxes.find(o => o.kind === 'cart'); Object.assign(c, q, { s }); Object.assign(b, { x0: q.x - HALF, x1: q.x + HALF, z0: q.z - HALF, z1: q.z + HALF }); if (g.captive) g.captive.at = { x: q.x, z: q.z }; if (g.marks.cart) Object.assign(g.marks.cart, q); seat(g); };
@@ -59,7 +59,7 @@ export default {
     }
     if (r === 2) {
       g.spans.lift.open = true; for (const who in STAND) wait(who, ...STAND[who]); place(g, END); L.mint('S18_cache', c.S18_cache, { x: -8, z: -68.6 });
-      g.actor('Mara', { x: 9.6, z: -57.2 }); g.actor('Gauge', { x: 4.2, z: -75.4 });
+      g.actor('Mara', { x: 9.4, z: -57.6 }); g.actor('Gauge', { x: 4.2, z: -75.4 });
     }
   },
   /** The gusts, and everything the cart does. */
@@ -102,11 +102,11 @@ export default {
       once('offer', t > 6, () => { if (first) loud(g, 'If you open that door now, you can leave. I can hold the next cycle for a little while.'); });
       once('points', c.s >= STOP.points, () => { if (!g.turned && first) g.line('Tick', 'Wrong track! This one goes back to sorting. Pull the switch!'); });
       once('plough', g.turned, () => { g.spawn('blocker', { x: 0, z: -33, wants: 'cart' }, 'S17_plough'); extra(g, 'S17_x', -10.6, -20.4); if (first) g.line('Kit', 'It’s coming for the cart! Get behind it!'); });
-      once('thief', c.s > STOP.points + 5.5, () => { g.spawn('collector', { x: -10.4, z: -20.4 }, 'S17_thief'); if (first) g.line('Nim', 'The cage one. It’s looking at us.'); });
-      once('two', c.s > STOP.corner + 5, () => { g.spawn('sweeper', { x: 10.6, z: -20.4, wants: 'cart' }, 'S17_c'); });
-      once('edge', c.s >= STOP.ferry, () => { if (first) g.line('Dot', 'That’s a long way down. Is it meant to move?'); });
+      once('thief', c.s > STOP.points + 5.5 && !g.alive.length || c.s > STOP.corner + 1, () => { g.spawn('collector', { x: -10.4, z: -20.4 }, 'S17_thief'); if (first) g.line('Nim', 'The cage one. It’s looking at us.'); });
+      once('two', c.s > STOP.corner + 6 && !g.alive.some(e => e.kind === 'collector') || c.s > STOP.ferry - 6, () => { g.spawn('sweeper', { x: 10.6, z: -20.4, wants: 'cart' }, 'S17_c'); });
+      once('edge', c.s >= STOP.ferry, () => { g.vitals.reset(); g.say('tell', { text: 'Patched up', time: 1.6 }); if (first) g.line('Dot', 'That’s a long way down. Is it meant to move?'); });
       once('lent', T.edge && g.tray(id).held > 0, () => { g.spawn('sweeper', { x: 10.4, z: -21, wants: 'tray' }, 'S17_d'); g.spawn('sweeper', { x: -10.4, z: -21, wants: 'tray' }, 'S17_e'); });
-      once('again', g.ferry > .3, () => { g.spawn('blocker', { x: 7.6, z: -24 }, 'S17_plough2'); extra(g, 'S17_y', -10.6, -33); });
+      once('again', g.ferry > .4, () => { g.spawn('blocker', { x: 7.6, z: -24 }, 'S17_plough2'); extra(g, 'S17_y', -10.6, -33); });
       once('end', g.ferry > .62, () => { g.spawn('sweeper', { x: -10.4, z: -21, wants: 'tray' }, 'S17_f'); });
       once('landed', g.ferry === 1, () => { g.shut = true; g.captive.open = true; g.marks.cart.off = true; g.sendBack(id); g.say('landed', { at: { x: c.x, z: c.z } }); if (first) g.line('Tick', 'We’re over! We’re over!'); });
       once('could', since('landed', 1.5) && !g.alive.length, () => { if (first) { g.line('Pip', 'We could go...'); g.line('Pip', 'But they’re still sorting people.'); g.line('Mara', g.story.kit ? 'The repair kit is ready. We have a choice.' : 'The lift is ready. We have a choice.'); } });
@@ -114,11 +114,11 @@ export default {
     }
     if (r === 2) {
       const id = 'S18_release', s = g.tray(id); for (const who in STAND) { const f = g.friends[who], to = Math.atan2(p.x - f.x, p.z - f.z); f.yaw += Math.atan2(Math.sin(to - f.yaw), Math.cos(to - f.yaw)) * (1 - Math.exp(-4 * dt)); }
-      once('ask', t > 1, () => { if (first) { g.line('Pip', 'If we go... what happens to the next ones?'); g.line('Mara', 'Ready the lift first. Then we talk.'); } });
+      once('ask', t > 1, () => { if (first) { g.line('Pip', 'If we go... what happens to the next ones?'); } });
       if (!T.ready) g.crank = clamp(g.crank + (g.full(id) ? dt / READY : -dt / READY), 0, 1);
       once('ready', g.crank === 1, () => { g.say('seal', { at: AT.lift }); g.line('Notice', 'EXIT READY. FINAL SEAL LOCKED.'); loud(g, 'I can lock the exit route. The old controller still owns its final seal.'); g.line('Mara', 'Let’s get control of it, then decide.'); });
       once('home', T.ready && (!s.held || since('ready', 9)), () => { g.shut = true; g.sendBack(id); g.pip.goals = [{ x: 11, z: -57.6 }, HOME]; g.line('Pip', 'You don’t have to give me every part of yourself.'); });
-      once('wing', since('home', 2.5), () => { g.doors[1].open = true; g.say('door', { at: { x: 0, z: -77.7 } }); g.line('Gauge', 'The control wing is open. I’ll be at my station.'); });
+      once('wing', since('home', 5) && since('ready', 9), () => { g.doors[1].open = true; g.say('door', { at: { x: 0, z: -77.7 } }); });
       once('leave', T.wing && p.z < -71.4, () => { g.say('leave'); g.line('Pip', 'We’ll be right here.'); });
       if (T.wing && p.z < -79) { p.yaw = Math.atan2(AT.lift.x - p.x, AT.lift.z - p.z); g.ledger.leave(); g.done = true; g.say('won', { quiet: true, wait: 8 }); return true; }
     }
@@ -140,12 +140,12 @@ export default {
   },
   goal(g) {
     const r = g.room - 15, T = g.told, c = g.cart, left = id => { const s = g.tray(id); return s.need - s.held; }, n = k => `${k} piece${k > 1 ? 's' : ''}`;
-    if (r === 0) return !T.out ? 'Go outside' : !T.beaten ? 'Break the machines guarding the gate' : T.open ? 'Go through the gate' : left('S16_gate') ? `Lend the tray ${n(left('S16_gate'))} to open the dock gate` : 'Keep them off the tray';
+    if (r === 0) return !T.out ? 'Go outside' : !T.beaten ? 'Break the machines at the gate' : T.open ? 'Go through the gate' : left('S16_gate') ? `Lend the gate tray ${n(left('S16_gate'))}` : 'Keep them off the tray';
     if (r === 1) {
       if (g.captive.grab >= 1) return ''; if (T.clear) return 'Cross to the cargo lift'; if (T.landed) return g.alive.length ? 'Break the last machines' : 'Wait for the cart to reach the lift';
-      return c.why === 'held' ? 'Hit the Collector before it takes the cart' : c.why === 'points' ? 'Pull the switch to turn the cart' : c.s >= STOP.ferry ? (left('S17_platform') ? `Lend the tray ${n(left('S17_platform'))} to carry the cart over` : 'Keep them off the tray') : 'Keep the way clear';
+      return c.why === 'held' ? 'Hit the Collector off the cart' : c.why === 'points' ? 'Pull the track switch' : c.s >= STOP.ferry ? (left('S17_platform') ? `Lend the platform tray ${n(left('S17_platform'))}` : 'Keep them off the tray') : 'Keep the way clear';
     }
-    return !T.ready ? (left('S18_release') ? 'Lend the release 1 piece to ready the exit' : 'The exit is getting ready') : !T.home ? 'Press R to take your piece back' : 'Go back in. Disable the final reclamation lock';
+    return !T.ready ? (left('S18_release') ? 'Lend the release 1 piece' : 'The exit is getting ready') : !T.home ? 'Press R to take your piece back' : T.wing ? 'Disable the final reclamation lock' : 'Say goodbye. The wing is opening';
   },
   hint(g) {
     const T = g.told, c = g.cart; if (g.room === 16 && c.why === 'you') return 'You are standing in the cart’s way';

@@ -7,36 +7,36 @@ import { AT, TRACK } from './ch6.js';
 const AMBER = 0xffa53a, LAMP = 0xffa24e, STEEL = 0x6f8fa3, DARK = 0x3f5b70;
 /** Dusk, then night, then the first light. pale: the horizon. mid and high: the sky above it. sun: how bright the glow is. */
 const HOURS = [
-  { pale: [1.0, .62, .38], mid: [.30, .52, .60], high: [.17, .30, .46], sun: 1, stars: .35 },
-  { pale: [.50, .66, .72], mid: [.19, .40, .47], high: [.12, .21, .38], sun: .45, stars: 1 },
-  { pale: [1.0, .84, .62], mid: [.52, .58, .62], high: [.20, .36, .50], sun: 1.35, stars: .25 },
+  { pale: [1.0, .56, .28], mid: [.24, .50, .60], high: [.17, .30, .46], sun: 1, at: .16, stars: .35 },
+  { pale: [.46, .78, .80], mid: [.19, .40, .47], high: [.12, .21, .38], sun: .5, at: .16, stars: 1 },
+  { pale: [1.0, .68, .40], mid: [.42, .52, .68], high: [.20, .36, .50], sun: 1.5, at: .06, stars: .25 },
 ];
 
 /** Sky and sea in one: every letter on the screen looks out in one direction and takes its light from there. */
 function sky() {
-  const u = { ...G, uPale: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uSun: { value: 1 }, uStars: { value: 0 } };
+  const u = { ...G, uPale: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uSun: { value: 1 }, uWhere: { value: .16 }, uStars: { value: 0 } };
   const m = new THREE.Mesh(new THREE.SphereGeometry(190, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*viewMatrix*vec4(cameraPosition + position, 1.0); }',
-    fragmentShader: /* glsl */`varying vec3 d; uniform vec3 uAir, uPale, uMid, uHigh; uniform float uTime, uCell, uSun, uStars; ${GLYPH_LIB}
+    fragmentShader: /* glsl */`varying vec3 d; uniform vec3 uAir, uPale, uMid, uHigh; uniform float uTime, uCell, uSun, uWhere, uStars; ${GLYPH_LIB}
       void main(){
         vec2 size = uCell*vec2(10.0, 17.0), g = gl_FragCoord.xy/size, c = floor(g), off = (c + .5)*size - gl_FragCoord.xy; vec3 r = normalize(d + dFdx(d)*off.x + dFdy(d)*off.y);
-        float h = r.y, az = atan(r.x, -r.z), low = exp(-abs(h)*11.0), side = az - .16, sun = exp(-side*side*2.6)*uSun, slot, rowAt; vec3 col, back;
+        float h = r.y, az = atan(r.x, -r.z), low = exp(-abs(h)*11.0), side = az - uWhere, sun = exp(-side*side*2.6)*uSun, slot, rowAt; vec3 col, back;
         if (h > 0.0) {
           vec2 q = vec2(az*3.2 + uTime*.012, h*17.0); float n = vnoise(q)*.55 + vnoise(q*2.3 + 7.0)*.3 + vnoise(q*5.1 - uTime*.03)*.15, cloud = smoothstep(.46, .74, n)*smoothstep(.0, .05, h)*smoothstep(1.1, .25, h);
           vec3 base = mix(mix(uHigh, uMid, exp(-h*4.2)), uPale, low*(.35 + .65*sun)); float k = .10 + .52*low*(.45 + .55*sun) + cloud*(.26 + .5*exp(-h*5.0)*(.4 + sun));
-          col = mix(base, uPale, cloud*exp(-h*6.0)*.7)*(.22 + k); back = base*(.030 + .17*low*(.3 + .7*sun)); slot = floor(clamp(k + (hash(c) - .5)*.22, 0.0, .99)*15.0); rowAt = cloud > .2 ? ${row('snow')}.0 : ${row('air')}.0;
+          col = mix(base, uPale, cloud*exp(-h*6.0)*.7)*(.34 + k*1.35); back = base*(.034 + .30*low*(.25 + .75*sun)); slot = floor(clamp(k + (hash(c) - .5)*.40, 0.0, .99)*15.0); rowAt = cloud > .2 ? ${row('snow')}.0 : ${row('air')}.0;
           vec2 star = floor(vec2(az, h)*46.0), mid = (star + .15 + .7*vec2(hash(star), hash(star + 9.0)))/46.0, px = vec2(length(dFdx(normalize(d)))*size.x, length(dFdy(normalize(d)))*size.y);
           if (hash(star + 3.0) > .80 && h > .05 && cloud < .3 && abs(az - mid.x) < px.x*.5/max(sqrt(1.0 - h*h), .2) && abs(h - mid.y) < px.y*.5) { slot = 9.0 + floor(hash(star + 5.0)*7.0); rowAt = ${row('snow')}.0; col = vec3(.80, .92, 1.0)*uStars*(.55 + .45*sin(uTime*1.7 + hash(star)*40.0))*(1.0 - low); }
-          vec2 moon = vec2(az + .43, h - .165); float R = length(moon), bite = length(moon - vec2(.026, .014)); if (R < .055) { float lit = smoothstep(.045, .055, bite); if (lit > .3) { slot = 13.0; rowAt = ${row('body')}.0; col = vec3(1.0, .93, .78)*1.05; back = vec3(.16, .14, .11); } }
+          vec2 moon = vec2(az + .35, h - .215); float R = length(moon), bite = length(moon - vec2(.026, .014)); if (R < .055) { float lit = smoothstep(.045, .055, bite); if (lit > .3) { slot = 13.0; rowAt = ${row('body')}.0; col = vec3(1.0, .93, .78)*1.05; back = vec3(.16, .14, .11); } }
           else col += vec3(.5, .47, .4)*exp(-(R - .055)*22.0)*.22;
         } else {
           float t = (cameraPosition.y + 17.0)/max(-h, .004); vec2 w = cameraPosition.xz + r.xz*t, q = mix(vec2(w.x*.16, w.y*.42), vec2(az*30.0, log(t)*26.0), smoothstep(60.0, 150.0, t));
           float n = vnoise(q + vec2(uTime*.35, uTime*.5))*.6 + vnoise(q*2.1 - vec2(uTime*.5, -uTime*.3))*.4, crest = smoothstep(.52, .80, n), path = exp(-side*side*22.0)*uSun;
-          float k = .05 + crest*(.20 + .55*low + .6*path*smoothstep(-.6, -.02, h)) + low*.18; vec3 base = mix(mix(uHigh, uMid, .5), uPale, clamp(low*(.3 + .7*sun) + path*.6, 0.0, 1.0));
-          col = base*(.16 + k); back = base*(.014 + .10*low*(.3 + .7*sun)); slot = floor(clamp(k + (hash(c) - .5)*.14, 0.0, .99)*15.0); rowAt = ${row('water')}.0;
+          float k = .10 + n*.24 + crest*(.10 + .34*low + .5*path*smoothstep(-.6, -.02, h)) + low*.10; vec3 base = mix(mix(uHigh, uMid, .5), uPale, clamp(low*(.3 + .7*sun) + path*.6, 0.0, 1.0));
+          col = base*(.20 + k*1.15); back = base*(.016 + .20*low*(.25 + .75*sun)); slot = floor(clamp(k + (hash(c) - .5)*.14, 0.0, .99)*15.0); rowAt = ${row('water')}.0;
         }
         gl_FragColor = vec4(back + col*glyph(slot, rowAt, g - c, dFdx(g), dFdy(g))*1.15, 1.0); }` }));
-  m.frustumCulled = false; m.renderOrder = -.5; return { m, set(h, k) { for (const [id, key] of [['uPale', 'pale'], ['uMid', 'mid'], ['uHigh', 'high']]) { const v = u[id].value; v.r += (h[key][0] - v.r) * k; v.g += (h[key][1] - v.g) * k; v.b += (h[key][2] - v.b) * k; } u.uSun.value += (h.sun - u.uSun.value) * k; u.uStars.value += (h.stars - u.uStars.value) * k; } };
+  m.frustumCulled = false; m.renderOrder = -.5; return { m, set(h, k) { for (const [id, key] of [['uPale', 'pale'], ['uMid', 'mid'], ['uHigh', 'high']]) { const v = u[id].value; v.r += (h[key][0] - v.r) * k; v.g += (h[key][1] - v.g) * k; v.b += (h[key][2] - v.b) * k; } u.uSun.value += (h.sun - u.uSun.value) * k; u.uWhere.value += (h.at - u.uWhere.value) * k; u.uStars.value += (h.stars - u.uStars.value) * k; } };
 }
 /** Letters that move by themselves. body sets p (place), s (size), a (light) and slot from the seed aS. */
 function letters(count, ramp, color, body, more = {}) {
@@ -72,7 +72,7 @@ export default {
 
     // ───────── gate, tracks and the switch ─────────
     { const arch = []; for (const x of [-9.2, -2.8]) arch.push(...lattice([x, 0, -13.6], [x, 7.4, -13.6], 0, 1, .34), box(x - .5, x + .5, -.2, .5, -14.1, -13.1)); arch.push(...lattice([-9.6, 6.6, -13.6], [-2.4, 6.6, -13.6], .5, 7, .2)); add(mesh(arch, { color: STEEL, density: 8 })); }
-    const sign = add(mesh(word('DOCK6', -6, 7.7, -13.6, .3), { ramp: 'type', color: LAMP, density: 7, emissive: 1.2, fill: 1.4 }));
+    const sign = add(mesh(word('DOCK6', -6, 7.7, -13.6, .3), { color: LAMP, density: 9, px: 9, emissive: 1.4, fill: 7 }));
     const rails = [], sleepers = [], track = (a, b, c = 99) => { const l = Math.hypot(b.x - a.x, b.z - a.z), yaw = Math.atan2(b.x - a.x, b.z - a.z), put = g => g.rotateY(yaw).translate(a.x, 0, a.z); for (const s of [-.55, .55]) rails.push(put(box(s - .06, s + .06, 0, .05, s < 0 ? -.5 : -.5, l + .5))); for (let k = .2; k < l; k += .9) sleepers.push(put(box(-.85, .85, 0, .018, k, k + .28))); };
     track(TRACK[0], TRACK[1]); track(TRACK[1], TRACK[2]); track(TRACK[2], TRACK[3]); track(TRACK[3], { x: -5, z: -38.4 }); track({ x: -5, z: -48.6 }, TRACK[4]); track(TRACK[4], { x: 16, z: -60.4 }); track({ x: 9.6, z: -21.5 }, { x: 11.4, z: -21.5 });
     add(mesh(sleepers, { ramp: 'wood', color: 0x8a6f52, density: 7, fill: .5 }), mesh(rails, { ramp: 'rim', color: 0xc4d6de, density: 10, fill: 1, emissive: .22 }));
@@ -92,14 +92,14 @@ export default {
     // ───────── the cargo lift, over the water ─────────
     const L = { x0: 12, x1: 17, z0: -63, z1: -57 }; add(mesh([box(L.x0, L.x1, -.32, 0, L.z0, L.z1)], { ramp: 'type', color: 0xcdbb8e, density: 3.4, fill: .6 }));
     { const t = []; for (const [x, z] of [[17.3, -57], [17.3, -63], [12.2, -63.4]]) { t.push(box(x - .22, x + .22, DEEP, 11, z - .22, z + .22)); for (let y = -14; y < 11; y += 2.6) t.push(box(x - .36, x + .36, y, y + .2, z - .36, z + .36)); } t.push(...lattice([17.3, 10, -57], [17.3, 10, -63], .5, 5, .18), ...lattice([12.2, 10, -63.4], [17.3, 10, -63.4], .5, 5, .18)); for (const x of [13, 16.2]) t.push(box(x - .04, x + .04, 3.4, 10, -63.1, -63.02)); add(mesh(t, { color: 0xb0865a, density: 7 }));
-      const k = []; for (const [x0, x1, z0, z1] of [[16.8, 17, -63, -57], [12, 17, -63, -62.8]]) k.push(box(x0, x1, 0, .16, z0, z1), box(x0, x1, .68, .76, z0, z1)); for (let z = -62.8; z < -57; z += 1.4) k.push(box(16.85, 16.97, 0, .72, z, z + .1)); add(mesh(k, { ramp: 'rim', color: 0xd9a447, density: 10, fill: 1, emissive: .3 })); }
-    const exit = add(mesh(word('EXIT', 14.7, 7.2, -63.2, .36), { ramp: 'type', color: RED, density: 6, emissive: 1.6, fill: 1.6 })), seal = add(new THREE.Group()); seal.position.set(14.7, 5.2, -63.2); const ring = mesh([new THREE.TorusGeometry(.95, .17, 10, 34, Math.PI * 1.68).rotateZ(Math.PI * .66)], { color: RED, density: 9, emissive: 1.6, fill: 1.4 }); seal.add(ring); const bolts = [0, 1, 2].map(i => { const m = mesh([box(-.13, .13, .5, 1.5, -.13, .13)], { color: STEEL, density: 10 }); m.rotation.z = i * 2.094; seal.add(m); return m; });
+      const k = []; for (const [x0, x1, z0, z1] of [[16.8, 17, -63, -57], [12, 17, -63, -62.8]]) k.push(box(x0, x1, 0, .16, z0, z1), box(x0, x1, .68, .76, z0, z1)); k.push(box(12, 17, 0, .1, -57.1, -56.95)); for (let z = -62.8; z < -57; z += 1.4) k.push(box(16.85, 16.97, 0, .72, z, z + .1)); add(mesh(k, { ramp: 'rim', color: 0xd9a447, density: 10, fill: 1, emissive: .3 })); }
+    const exit = add(mesh(word('EXIT', 14.7, 7.2, -63.2, .36), { color: RED, density: 9, px: 9, emissive: 1.6, fill: 7 })), seal = add(new THREE.Group()); seal.position.set(14.7, 5.2, -63.2); const ring = mesh([new THREE.TorusGeometry(.95, .17, 10, 34, Math.PI * 1.68).rotateZ(Math.PI * .66)], { color: RED, density: 9, emissive: 1.6, fill: 1.4 }); seal.add(ring); const bolts = [0, 1, 2].map(i => { const m = mesh([box(-.13, .13, .5, 1.5, -.13, .13)], { color: STEEL, density: 10 }); m.rotation.z = i * 2.094; seal.add(m); return m; });
     const panel = add(mesh([box(AT.panel.x - .5, AT.panel.x + .5, .7, 1.2, AT.panel.z - .2, AT.panel.z + .1)], { ramp: 'cloth', color: RED, density: 9, emissive: 1.2, fill: 1.4 })); add(mesh([box(AT.panel.x - .12, AT.panel.x + .12, 0, .8, AT.panel.z - .1, AT.panel.z + .06)], { color: STEEL, density: 10 }));
     add(mesh(by('bench').flatMap(b => [box(b.x0, b.x1, .42, .55, b.z0, b.z1), box(b.x0 + .2, b.x0 + .4, 0, .42, b.z0 + .1, b.z1 - .1), box(b.x1 - .4, b.x1 - .2, 0, .42, b.z0 + .1, b.z1 - .1)]), { ramp: 'wood', color: 0xb08a5e, density: 8, fill: .6 }));
 
     // ───────── the control wing, and the lit doorway you end at ─────────
     const wall = [], trim = [], lit = [], dim = [], tower = (x0, x1, z0, z1, top, k = .5, base = DEEP) => { wall.push(box(x0, x1, base, top, z0, z1)); trim.push(box(x0 - .3, x1 + .3, top, top + .5, z0 - .3, z1 + .3)); for (let y = Math.max(base + 2, -10); y < top - 1.6; y += 2.3) for (let x = x0 + .7; x < x1 - 1; x += 1.7) (rnd() < k ? lit : dim).push(box(x, x + 1, y, y + 1.4, z1, z1 + .08)); };
-    tower(-12, -2.9, -92, -78, 6.4, .4); tower(2.9, 9, -92, -78, 5, .4); wall.push(box(-2.9, 2.9, 3.4, 8.6, -92, -77.9)); trim.push(box(-3.3, 3.3, 8.6, 9.1, -92, -77.6)); tower(-9, -3.6, -98, -90, 15, .45); tower(-26, -13.4, -100, -82, 9.4, .5); tower(-40, -27, -98, -80, 14, .5); tower(-3, 6, -106, -96, 11, .4); tower(-58, -42, -104, -84, 8, .5);
+    tower(-12, -2.9, -92, -78, 6.4, .4); tower(2.9, 9, -92, -78, 5, .4); wall.push(box(-2.9, 2.9, 3.4, 8.6, -92, -77.9)); trim.push(box(-3.3, 3.3, 8.6, 9.1, -92, -77.6)); tower(-9, -3.6, -98, -90, 15, .45); tower(-26, -13.4, -100, -82, 4.4, .5); tower(-40, -27, -98, -80, 8, .5); tower(-3, 6, -106, -96, 11, .4); tower(-58, -42, -104, -84, 8, .5);
     for (const [x, z, h, r] of [[-7.6, -88, 20, .8], [-19, -94, 24, 1.2], [-34, -92, 27, 1.4], [5.4, -88, 11.5, .6]]) wall.push(cyl(r, h + 17, x, (h - 17) / 2, z, 12)), trim.push(cyl(r + .2, .6, x, h, z, 12));
     const inner = add(mesh([box(-2.5, 2.5, 0, 3.3, -84.2, -84)], { ramp: 'cloth', color: 0xffc27a, density: 5, emissive: 1.7, fill: 2 }), mesh([box(-2.9, -2.5, -.2, 3.4, -84, -78), box(2.5, 2.9, -.2, 3.4, -84, -78)], { ramp: 'wood', color: 0xd99a5a, density: 6, emissive: .4 }));
     // ───────── the foundry across the water, where people live ─────────
@@ -123,7 +123,7 @@ export default {
     for (const [x, z] of [[-11.2, 5], [11.2, 5], [-11.2, -34], [11.2, -32.4], [-11.2, -61], [-11.2, -50.6]]) posts.push(cyl(.26, .7, x, .35, z, 12), cyl(.36, .14, x, .72, z, 12)); add(mesh(posts, { color: 0x8fa8b6, density: 10 }));
 
     // ───────── wind, smoke and gulls ─────────
-    const wind = add(letters(190, 'air', 0xbfe0e6, `vec3 B = vec3(34.0, 7.0, 26.0), at = aS.xyz*B + vec3(uTime*(3.0 + 3.0*aS.w), sin(uTime*1.1 + aS.w*30.0)*.5, uTime*.7), from = vec3(uPlayer.x - 17.0, 0.2, uPlayer.z - 19.0); p = from + mod(at - from, B); a = (.10 + uK*.75)*smoothstep(0.0, 1.0, p.y + .4)*step(aS.w, .35 + uK); s = vec2(.30 + uK*.5, .16); slot = 10.0 + floor(aS.w*4.0);`));
+    const wind = add(letters(190, 'air', 0xbfe0e6, `vec3 B = vec3(34.0, 7.0, 26.0), at = aS.xyz*B + vec3(uTime*(3.0 + 3.0*aS.w), sin(uTime*1.1 + aS.w*30.0)*.5, uTime*.7), from = vec3(uPlayer.x - 17.0, 0.2, uPlayer.z - 19.0); p = from + mod(at - from, B); a = (.10 + uK*.75)*smoothstep(0.0, 1.0, p.y + .4)*step(aS.w, .35 + uK); s = vec2(.30 + uK*.5, .16); slot = 10.0 + floor(aS.w*3.0);`));
     add(letters(230, 'snow', 0x9fb6c2, `float n = floor(aS.x*5.0), k = fract(aS.y + uTime*.022); vec3 from = n < 1.0 ? vec3(-7.6, 20.4, -88.0) : n < 2.0 ? vec3(-19.0, 24.4, -94.0) : n < 3.0 ? vec3(-34.0, 27.4, -92.0) : n < 4.0 ? vec3(-66.0, 31.5, -122.0) : vec3(-47.0, 22.5, -122.0); p = from + vec3(k*26.0 + (aS.z - .5)*(1.0 + k*6.0), k*7.0 + (aS.w - .5)*(1.0 + k*4.5) + sin(uTime*.4 + aS.w*9.0)*k, 0.0); a = (1.0 - k)*.62*smoothstep(0.0, .06, k); s = vec2(.8, 1.25)*(.8 + k*1.3); slot = 6.0 + floor(aS.w*9.0);`));
     add(letters(16, 'leaf', 0xe6eef0, `float t = uTime*(.10 + .05*aS.x) + aS.y*6.283; p = vec3(sin(t)*(16.0 + 14.0*aS.z) + 6.0, 6.0 + aS.w*7.0 + sin(t*3.0), uPlayer.z - 34.0 + cos(t)*14.0); s = vec2(.75, .28 + .34*abs(sin(uTime*(3.0 + aS.x*2.0) + aS.w*20.0))); a = .85; slot = 9.0;`));
 
@@ -140,11 +140,11 @@ export default {
       },
       shot(g) {
         const p = g.p, r = g.room - 15, T = g.told;
-        if (r === 0 && seen < 2.6) return { from: [p.x * .5, 4.3, p.z + 12.5], to: [p.x * .4, 3.6, p.z - 12], rate: 5 };
-        if (r === 2 && (T.leave || g.done)) return { from: [19.2, 2.7, -52.6], to: [1.5, 2.9, -76], rate: 1.6 };
+        if (r === 0 && seen < 2.6) return { from: [p.x * .25, 4.3, p.z + 11.5], to: [p.x * .2, 3.7, p.z - 12], rate: 5 };
+        if (r === 2 && (T.leave || g.done)) return { from: [15.4, 1.95, -50.6], to: [5.4, 3.1, -77], rate: 1.6 };
         if (r === 2 && g.gaze > 0) return { from: [-8.4, 2.6, -47.5], to: [-13.5, 4.6, -90], rate: 2 };
         if (r === 0 && !T.out) return { back: 1, high: .7 }; if (r === 2) return { back: 1.3, high: .56, dz: -.6 };
-        return { back: 1.14 + busy * .12, high: .6 + busy * .24, dz: -.8 };
+        return { back: 1.14 + busy * .12, high: .58 + busy * .18, dz: -.8 };
       },
     };
   },
