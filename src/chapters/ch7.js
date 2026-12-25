@@ -51,17 +51,18 @@ export default {
   },
 
   setup(g) {
-    const r = g.room % 3, L = g.ledger; g.pip.state = 'away'; gate(g).open = false; g.slug = null; g.slugWait = 0; g.raised = 0;
+    const r = g.room % 3, L = g.ledger; Object.assign(g.pip, { state: 'away', x: 9990, z: 9990 });                    // far off as well, because a body that is away is still drawn
+    gate(g).open = false; g.slug = null; g.slugWait = 0; g.raised = 0;
     if (r === 0) {
       const n = needs(g); g.lack = { bins: n.reserve < RESERVE ? Object.keys(BINS).filter(id => !L.sources[id]) : [], kit: !n.kit, line: !n.line }; g.closed.S19_line = n.line;
       if (!n.line) L.mint('S19_cache', g.scene.caches.S19_cache, { x: 18, z: 1.6 });
-      g.actor('Mara', { x: -9.8, z: -7.4 }); g.actor('Gauge', { x: 2.8, z: 5, goals: [{ x: 2.6, z: -7.6 }] });
+      g.actor('Mara', { x: 1.9, z: -8 }); g.actor('Gauge', { x: 4.6, z: 6.4, goals: [{ x: 9.6, z: 0 }, { x: 10.6, z: -7.8 }] });
     }
     if (r === 1) { L.mint('S20_cache', g.scene.caches.S20_cache, { x: 11, z: -23 }); g.actor('Gauge', { x: 9.4, z: -58.6 }); }
     if (r === 2) {
       const n = g.scene.caches.S21_supply, q = L.mint('S21_supply', n, HOPPER); L.addSocket('S21_supply', 99); if (q) { L.pieces.splice(L.pieces.indexOf(q), 1); L.sockets.S21_supply.held = n; }       // the supply sits in the hopper, not on the floor
       g.target({ id: 'S21_post', x: POST.x, z: POST.z, radius: .55, hp: 1e9 }); g.study = 0;
-      g.actor('Mara', { x: -7.6, z: -87.4, y: 2.6, pose: 'work' }); g.actor('Gauge', { x: 7.6, z: -87.4, y: 2.6 });
+      g.actor('Mara', { x: -7.8, z: -86.3, y: 2.6, pose: 'work' }); g.actor('Gauge', { x: 7.8, z: -86.3, y: 2.6 });
     }
   },
 
@@ -88,7 +89,7 @@ export default {
       come('magnet', t > 2.2, 'magnet'); const T = g.told, gone = id => T[id] && !g.alive.some(e => e.key === `S20_${id}`);
       come('crusher', T.magnet && t > T.magnet + (gone('magnet') ? 1.5 : 9), 'crusher', 'tray'); once('reclaim', T.crusher, () => g.line('Compositor', 'RECLAMATION IN PROGRESS.'));
       come('keen', T.crusher && s.held, 'sweeper', 'tray'); come('late', g.raised > .45 && at === 'arena', 'sweeper', 'tray');
-      once('over', at === 'landing', () => say('Pip', 'We’ll be here.'));
+      once('over', at === 'landing', () => { say('Pip', 'We’ll be here.'); if (g.vitals.hp < g.vitals.max) { g.vitals.hp = Math.min(g.vitals.hp + 45, g.vitals.max); g.say('absorb7', { at: { x: p.x, z: p.z } }); } });
       come('blocker', T.over && T.crusher && t > T.over + .6, 'blocker'); once('error', T.blocker, () => g.line('Compositor', 'SORTING ERROR.'));
       come('again', T.blocker && t > T.blocker + (gone('blocker') ? 1 : 7), 'magnet'); come('last', T.again && t > T.again + 2.5, 'crusher');
       for (const e of g.alive) { e.apart = at && side(e.pos) !== at ? (e.apart ?? 0) + g.dt : 0; if (e.apart > 3) { Object.assign(e.pos, far(g, at)); e.safe = { ...e.pos }; e.apart = 0; e.go('form'); g.say('spawn', { at: { ...e.pos }, kind: e.kind }); } }       // they take the service way round, so none is left where you cannot reach it
@@ -163,8 +164,8 @@ export default {
   task(g) { if (g.room % 3 === 1 && side(g.p) !== 'landing' && g.raised > 0 && g.raised < 1) return [g.full('S20_passage') ? 'The passage is opening' : 'Slipping shut: the tray needs 2 pieces', g.raised, !g.full('S20_passage')]; return g.room % 3 === 1 && g.told.helps && !g.told.gauge ? ['Gauge is opening the gate', (g.t - g.told.helps) / 3.2] : null; },
   goal(g) {
     const r = g.room % 3, n = needs(g);
-    if (r === 0) { if (g.told.bell) return 'Practice: break both machines, or walk out of the door'; if (n.all) return 'Go through the forward door. The bell gives you a practice fight first';
-      if (g.doors[0].open) return 'Go through the forward door, or fetch what is missing first'; const left = g.lack.bins.some(id => !g.ledger.sources[id]), right = [!n.kit && 'the kit', !n.line && 'the workers’ line'].filter(Boolean).join(' and '); return `Missing: ${[left && 'spare metal (left bay)', right && `${right} (right deck)`].filter(Boolean).join(', ')}. Or go on without`; }
+    if (r === 0) { if (g.told.bell) return 'Practice: break both machines, or just leave'; if (n.all) return 'All ready. Go through the door, or ring the bell to practise';
+      if (g.doors[0].open) return 'Go through the forward door, or fetch what is missing first'; const left = g.lack.bins.some(id => !g.ledger.sources[id]), right = [!n.kit && 'the kit', !n.line && 'the line'].filter(Boolean).join(' and '); return `Fetch ${[left && 'spare metal (left)', right && `${right} (right)`].filter(Boolean).join(', ')}, or go on without`; }
     if (r === 1) { const T = g.told; if (T.gauge) return 'Go through the last gate'; if (T.helps) return 'Wait for Gauge'; if (T.over) return g.alive.length || !T.last ? 'Break the last machines' : 'Get to the far side'; return g.doors[1].open ? 'The passage is open. Go through on the left' : g.full('S20_passage') ? 'Keep them off the tray until the passage opens' : g.tray('S20_passage').held ? 'Lend 1 more piece, or run past the stamps' : 'Get across: hold the passage open, or run past the stamps'; }
     return g.told.open ? 'Go in' : g.told.turn ? 'The last door is opening' : 'Choose your size, then open the last door';
   },
