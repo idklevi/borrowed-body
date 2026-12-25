@@ -1,1 +1,1 @@
-{"name":"borrowed-body","private":true,"type":"module","scripts":{"test":"node --test","build":"rm -rf dist && mkdir dist && cp -R index.html CREDITS.md src dist/"}}
+{"name":"borrowed-body","private":true,"type":"module","scripts":{"test":"node --test","build":"rm -rf dist && mkdir dist && cp -R index.html CREDITS.md src audio dist/"}}

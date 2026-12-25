@@ -48,27 +48,3 @@ Loop points were found by comparing rhythm, harmony and tone between two places 
 Changes crossfade over about 1.2 seconds. A track that comes back carries on from where it stopped. Music drops to 60% during dialogue, rises from 80% to 100% in a fight and for 2.5 seconds after it, and sits at 60% on the title and 30% on pause. A missing file is silence.
 
 Ambience is made in code (`AIRS` in `src/sound.js`) as 16-second loops at about -34 to -40 dBFS before the volume setting.
-
-## Proposed section for CREDITS.md
-
-This replaces "There is no music yet." The line "There are no downloaded models, textures, fonts or recordings" should become "There are no downloaded models, textures or fonts. The music is recorded; see below."
-
-```md
-## Music
-
-All music is by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under Creative Commons: By Attribution 4.0 (<https://creativecommons.org/licenses/by/4.0/>). Fetched 25 December 2026. Changes: cut to shorter loops or excerpts, ends blended, loudness and in most cases bass or treble adjusted, converted to AAC.
-
-  - [Brittle Rille](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200047): `brittle.m4a`
-  - [Wholesome](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900022): `wholesome.m4a`
-  - [Industrial Music Box](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100812): `musicbox.m4a`
-  - [Ethernight Club](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100002): `ethernight.m4a`
-  - [Midnight Tale](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900004): `midnight.m4a`
-  - [Dama-May](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200086): `damamay.m4a`
-  - [Master Disorder](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600034): `disorder.m4a`
-  - [Anguish](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400047): `anguish.m4a`, `leaving.m4a`
-  - [Allada](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500001): `allada.m4a`
-  - [Almost Bliss](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900015): `bliss.m4a`
-  - [Clean Soul](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300033): `cleansoul.m4a`
-  - [Industrial Cinematic](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600047): `order.m4a`, `impression.m4a`
-  - [Morning](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003): `morning.m4a`
-```
