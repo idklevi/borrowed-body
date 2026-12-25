@@ -1,16 +1,24 @@
 # Borrowed Body
 
+**[Play it in your browser](https://borrowed-body.vercel.app)**
+
+[![The title screen: Loose, a creature built from blocks of type, stands on a conveyor beside a smaller robot called Pip](docs/borrowed-body/look/title.jpg)](https://borrowed-body.vercel.app)
+
 You are Loose, a creature made of metal type. Every block in your body is matter you can use: grow heavy to smash a wall, throw off pieces to fit through a gap, or lend some to hold a door open for a friend.
 
-The whole story is playable: eight chapters, 24 scenes and three endings. Nobody has playtested it yet.
+Borrowed Body is a 3D action game drawn almost entirely with letters. The floors, machines, city and smoke are all text. The whole story is playable: eight chapters, 24 scenes and three endings. It still needs playtesting, so expect rough edges.
 
-## Play
+You need a computer with a keyboard. There are no touch controls.
 
-```bash
-python3 -m http.server 8793 --bind 127.0.0.1
-```
+## Screenshots
 
-Open http://localhost:8793. You need an internet connection, because Three.js loads from a CDN.
+| | |
+|---|---|
+| ![Loose dodges a robot that is about to slam its raised head down](docs/screenshots/chapter-1.jpg)<br>**Chapter 1, Reject Bin.** Keep the robots off the trays while the lift comes down. | ![Loose fights beside a row of cabinets, next to a glowing tray](docs/screenshots/chapter-2.jpg)<br>**Chapter 2, The Sorters.** A tray wired to a door, and robots that want what is on it. |
+| ![A crane swings over a floor lit red where it will strike](docs/screenshots/chapter-3.jpg)<br>**Chapter 3, The Magnetic Floor.** The crane marks a lane in red before it strikes. | ![Loose and Pip meet other robots in a yard surrounded by lit houses](docs/screenshots/chapter-4.jpg)<br>**Chapter 4, The Useful Ones.** The homes that depend on the factory. |
+| ![Loose defends a tray while a cart of robots crosses the rail yard](docs/screenshots/chapter-6.jpg)<br>**Chapter 6, The Loading Docks.** Guard the cart that carries the rejects out. | ![Loose stands beside a huge jammed press with a glowing node on its side](docs/screenshots/chapter-8.jpg)<br>**Chapter 8, The Final Impression.** The press has jammed, so go for the node on its side. |
+
+## Controls
 
 | Key | Action |
 |---|---|
@@ -25,6 +33,14 @@ Open http://localhost:8793. You need an internet connection, because Three.js lo
 
 The game saves in your browser at the start of each scene. The title screen can also start any chapter. Doing that replaces your save.
 
+## Run it on your computer
+
+```bash
+python3 -m http.server 8793 --bind 127.0.0.1
+```
+
+Open http://localhost:8793. You need an internet connection, because Three.js loads from a CDN.
+
 ## Develop
 
 There is nothing to install. The game is plain JavaScript modules and has no build step.
@@ -33,7 +49,7 @@ There is nothing to install. The game is plain JavaScript modules and has no bui
 npm test
 ```
 
-`npm run build` copies the files needed for hosting into `dist/`.
+`npm run build` copies the files needed for hosting into `dist/`. Vercel runs it on every push to `main`, using the settings in `vercel.json`, and updates the live game.
 
 | Files | What they do |
 |---|---|
@@ -61,3 +77,7 @@ npm test
 - [The first test level](docs/borrowed-body/prototype.md)
 - [Playtest sheet](docs/borrowed-body/playtest.md)
 - [Credits](CREDITS.md)
+
+## Credits
+
+All music is by Kevin MacLeod (incompetech.com), licensed under [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The recordings were shortened and adjusted for the game. [CREDITS.md](CREDITS.md) lists every track. The 3D drawing uses [Three.js](https://threejs.org).
