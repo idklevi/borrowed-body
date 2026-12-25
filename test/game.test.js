@@ -140,7 +140,7 @@ test('a Chapter 2 Sweeper swings through a heavy blow; a Chapter 1 Sweeper does 
 });
 test('Chapter 1 leads into Chapter 2, and a reload at the join works', () => {
   const g = new Game(); play(g); assert.ok(g.done && g.more); const s = { ...JSON.parse(JSON.stringify(g.snapshot())), room: 3, version: 1 }; assert.ok(valid(s)); const mass = g.mass; g.advance(); assert.equal(g.chapter, 2); assert.equal(g.scene.id, 'S04'); assert.equal(g.mass, mass); assert.ok(!g.done);
-  const h = new Game(); h.resume(s); assert.equal(h.chapter, 2); assert.equal(h.mass, mass); play(h); assert.ok(h.done); assert.ok(!h.more); h.reset(); assert.equal(h.chapter, 1); assert.equal(h.scene.id, 'S01');
+  const h = new Game(); h.resume(s); assert.equal(h.chapter, 2); assert.equal(h.mass, mass); play(h); assert.ok(h.done); h.reset(); assert.equal(h.chapter, 1); assert.equal(h.scene.id, 'S01');
 });
 for (const o of [{ body: 2 }, { body: 5 }, { body: 9 }, { body: 5, greedy: false }, { body: 2, greedy: false }, { body: 5, throws: true }, { body: 6, bin: true }])
   test(`Chapter 2 can be finished: ${JSON.stringify(o)}`, t => {

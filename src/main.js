@@ -71,7 +71,7 @@ document.addEventListener('visibilitychange', () => sound.sleep(document.hidden)
 let hushFor = 0, noteFor = 0, last = {}, endIn = -1, deadFor = 0; const set = (id, s) => { if (last[id] !== s) $(id).textContent = last[id] = s; };
 const tell = (text, time = 3) => { set('note', text); noteFor = time; };
 function speech(dt) {
-  hushFor -= dt; if (hushFor <= 0) { const l = lines.shift(); if (l) { $('line').style.color = TINT[l.who] ?? '#f0ede1'; set('line', `${l.who}: ${l.text}`); hushFor = 1.6 + l.text.length * .045; } else set('line', ''); }
+  hushFor -= dt * (lines.length > 2 ? 1.6 : 1); if (hushFor <= 0) { const l = lines.shift(); if (l) { $('line').style.color = TINT[l.who] ?? '#f0ede1'; set('line', `${l.who}: ${l.text}`); hushFor = 1.6 + l.text.length * .045; } else set('line', ''); }
   noteFor -= dt; if (noteFor <= 0) set('note', '');
 }
 /** A bar made of characters. */
@@ -149,10 +149,10 @@ function step(real) {
   G.uFire.value.copy(loose.heart); G.uPlayer.value.set(p.x, 0, p.z); sound.ear.x = p.x; sound.ear.z = p.z;
   // The camera looks out across the hall, not down into a box. It leans toward where the way goes on
   const T = mode === 'title', D = game.done ? ss(game.wonFor, .4, 5) : 0, grow = p.form === 'heavy' ? 1.08 : p.form === 'balanced' ? 1.03 : 1; shot.x = damp(shot.x, T ? p.x + 1.7 : p.x * .9, 5, real); shot.z = damp(shot.z, T ? p.z - .6 : p.z - 2 - D * .5, 6, real); shot.back = damp(shot.back, T ? 4.6 : 10.6 * grow + D * 3, T ? 9 : 2.6, real); shot.high = damp(shot.high, T ? 1.9 : 6.3 * grow - D * 2, T ? 9 : 2.6, real); shot.aim = damp(shot.aim, T ? .35 : 1.0 + D * 1.1, 3, real);
-  camera.position.set(shot.x, shot.high + ride, shot.z + shot.back); shake = damp(shake, 0, 8, real); if (shaking) { camera.position.x += Math.sin(t * 91) * shake * .16; camera.position.y += Math.cos(t * 77) * shake * .16; } const own = !T && arena.shot(game, t); wide = damp(wide, own?.back ?? 1, 2.2, real); tall = damp(tall, own?.high ?? 1, 2.2, real); lean.x = damp(lean.x, own?.dx ?? 0, 2.2, real); lean.z = damp(lean.z, own?.dz ?? 0, 2.2, real);
+  camera.position.set(shot.x, shot.high + ride, shot.z + shot.back);  const own = !T && arena.shot(game, t); wide = damp(wide, own?.back ?? 1, 2.2, real); tall = damp(tall, own?.high ?? 1, 2.2, real); lean.x = damp(lean.x, own?.dx ?? 0, 2.2, real); lean.z = damp(lean.z, own?.dz ?? 0, 2.2, real);
   camera.position.x += lean.x; camera.position.y += shot.high * (tall - 1); camera.position.z += lean.z + shot.back * (wide - 1); eyeTo.set(shot.x + lean.x, shot.aim + ride, shot.z + lean.z);
   if (own?.from) { if (scripted < .01 || own.cut) { fromAt.fromArray(own.from); toAt.fromArray(own.to); } fromAt.lerp(at.fromArray(own.from), 1 - Math.exp(-(own.rate ?? 2) * real)); toAt.lerp(at.fromArray(own.to), 1 - Math.exp(-(own.rate ?? 2) * real)); } scripted = own?.cut ? 1 : damp(scripted, own?.from ? 1 : 0, 2.6, real);
-  if (scripted > .005) { const k = ss(scripted, 0, 1); camera.position.lerp(fromAt, k); eyeTo.lerp(toAt, k); } camera.lookAt(eyeTo);
+  if (scripted > .005) { const k = ss(scripted, 0, 1); camera.position.lerp(fromAt, k); eyeTo.lerp(toAt, k); } shake = damp(shake, 0, 8, real); if (shaking) { camera.position.x += Math.sin(t * 91) * shake * .16; camera.position.y += Math.cos(t * 77) * shake * .16; } camera.lookAt(eyeTo);
   { const S = game.scene; music.update({ cue: T ? 'M01' : game.cue ?? S.music, air: game.air ?? S.air ?? null, fight: game.alive.length > 0, talk: hushFor > 0, mode, chapter: game.chapter }, real); }
   hudStep(real);
   if (endIn > 0 && (endIn -= dt) <= 0) finish();
