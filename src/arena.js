@@ -1,7 +1,7 @@
 // The factory: open decks hung in a deep hall. Decks and walls come from the same boxes the rules use, so what you see is what you bump into.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { G, LAMPS, glyphMaterial } from './glyph.js';
+import { G, GLYPH_LIB, LAMPS, glyphMaterial, row } from './glyph.js';
 import { BELT, GAP, LIFT, LIFT2, NOOK, PADDLE, PRESS, SPOTS, TRAYS, layout, makeWalls } from './level.js';
 
 const box = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
@@ -10,14 +10,18 @@ const B = (b, h = b.h) => box(b.x0, b.x1, -.3, h, b.z0, b.z1);
 let seed = 11; const rnd = (a = 0, b = 1) => a + (b - a) * ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const mesh = (list, o) => { if (!list.length) return new THREE.Group(); const m = new THREE.Mesh(mergeGeometries(list), glyphMaterial({ ramp: 'steel', scenery: true, density: 9, fill: .5, gain: 1.05, ...o })); m.frustumCulled = false; return m; };
 const FLOOR = { 1: [0x86725a, 0x697884, 0x716787], 2: [0x9a6b48, 0x4f6f74, 0x80705c] }, LIGHT = { 1: [0xffb060, 0xffc47a, 0xa8d4ff], 2: [0xffb878, 0xffc47a, 0xffd9a0] }, DEEP = -17;
-const AIR = { 1: [.040, .058, .074], 2: [.062, .055, .056] };
+const AIR = { 1: [.009, .014, .019], 2: [.016, .013, .014] };
 const RED = 0xdb715b, GREEN = 0x7be0b0, TEAL = 0x7bd0c4;
 
-/** The air: warm furnace light from below, cool dark above. */
+/** The air: smoke made of characters on a flat grid, warm from the furnaces below and cool above. */
 function haze() {
-  return new THREE.Mesh(new THREE.SphereGeometry(110, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uAir: G.uAir },
+  return new THREE.Mesh(new THREE.SphereGeometry(110, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...G, uCell: G.uCell },
     vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = modelMatrix*vec4(position, 1.0); gl_Position = projectionMatrix*viewMatrix*p; }',
-    fragmentShader: 'varying vec3 d; uniform vec3 uAir; void main(){ float y = normalize(d).y; vec3 c = mix(uAir, uAir*.35, smoothstep(.0, .5, y)); c = mix(c, vec3(.13, .062, .022), smoothstep(.02, -.55, y)*.8); gl_FragColor = vec4(c, 1.0); }' }));
+    fragmentShader: /* glsl */`varying vec3 d; uniform vec3 uAir; uniform float uTime, uCell; ${GLYPH_LIB}
+      void main(){ float y = normalize(d).y; vec2 g = gl_FragCoord.xy/(uCell*vec2(9.0, 15.0)), c = floor(g), q = c*vec2(.6, 1.0);
+        float n = vnoise(q*.10 + vec2(uTime*.10, -uTime*.16)) *.62 + vnoise(q*.27 - vec2(uTime*.07, uTime*.22))*.38, k = smoothstep(.34, .86, n);
+        float ink = glyph(floor(k*15.0), ${row('air')}.0, g - c, dFdx(g), dFdy(g));
+        vec3 tint = mix(vec3(.30, .36, .52), vec3(.95, .44, .15), smoothstep(.05, -.5, y)); gl_FragColor = vec4(uAir + tint*ink*(.10 + k*.55), 1.0); }` }));
 }
 
 const ROOMS_OF = { 1: ['S01', 'S02', 'S03'], 2: ['S04', 'S05', 'S06'] };
@@ -66,7 +70,7 @@ function makeDecks(chapter) {
     for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) if (!inHole(d, (X[i] + X[i + 1]) / 2, (Z[j] + Z[j + 1]) / 2)) plates[d.scene].push(box(X[i] + .025, X[i + 1] - .025, -.35, -rnd(0, .03), Z[j] + .025, Z[j + 1] - .025));
     for (let x = d.x0 + 1.5; x < d.x1; x += Math.max((d.x1 - d.x0 - 3) / (d.way ? 1 : 3), 1)) for (const z of [d.z0 + 1.2, d.z1 - 1.2]) { legs.push(box(x - .28, x + .28, DEEP, -.8, z - .28, z + .28)); for (let y = -4; y > DEEP; y -= 5) legs.push(box(x - .5, x + .5, y - .15, y + .15, z - .5, z + .5)); }
   }
-  plates.forEach((p, i) => add(mesh(p, { ramp: 'stone', cut: false, color: FLOOR[chapter][i], density: 7.5, noise: .7, fill: .85, gain: .92 })));
+  plates.forEach((p, i) => add(mesh(p, { ramp: 'stone', cut: false, color: FLOOR[chapter][i], density: 7.5, noise: 1.5, fill: .85, gain: .74 })));
   // A dark slab under the plates, so no light leaks up through the seams
   const slabs = decks.flatMap(d => { const h = d.hole; return h ? [box(d.x0, h.x0, -.5, -.06, d.z0, d.z1), box(h.x1, d.x1, -.5, -.06, d.z0, d.z1), box(h.x0, h.x1, -.5, -.06, d.z0, h.z0), box(h.x0, h.x1, -.5, -.06, h.z1, d.z1)] : [box(d.x0, d.x1, -.5, -.06, d.z0, d.z1)]; }); add(new THREE.Mesh(mergeGeometries(slabs), new THREE.MeshBasicMaterial({ color: 0x0c0e11 })));
   // Railings: a kerb, posts and a bar. Low, so they mark the edge without boxing you in

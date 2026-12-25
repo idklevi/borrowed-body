@@ -4,28 +4,28 @@
 <title>Borrowed Body</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  :root{--ink:#f0ede1;--teal:#7fe0d0;--gold:#ffd88a;--red:#ff7d62;--back:rgba(14,19,24,.78)}
+  :root{--ink:#f0ede1;--teal:#7fe0d0;--gold:#ffd88a;--red:#ff7d62;--back:rgba(5,7,9,.86)}
   html,body{margin:0;height:100%;background:#07090c;overflow:hidden;color:var(--ink);font:16px/1.5 ui-monospace,Menlo,Consolas,monospace}
   canvas{display:block} .off{opacity:0!important;pointer-events:none!important}
   #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .4s}
-  #body{position:absolute;left:20px;top:18px;padding:12px 14px;background:var(--back);border-radius:6px}
-  #health{width:220px;height:10px;background:#2b343c;border-radius:2px;overflow:hidden} #hp{height:100%;background:var(--ink);transition:width .15s} #hp.low{background:var(--red)}
-  #cells{display:flex;gap:4px;margin:10px 0 6px} #cells i{width:18px;height:18px;border-radius:2px;background:#2b343c;box-sizing:border-box} #cells i.on{background:var(--teal)} #cells i.step{margin-left:8px}
+  #body{position:absolute;left:20px;top:18px;padding:12px 14px;background:var(--back)}
+  #health{white-space:pre;font-weight:bold;line-height:1.2} #hp.low{color:var(--red)}
+  #cells{display:flex;margin:6px 0 4px;white-space:pre;line-height:1.2} #cells i{font-style:normal;color:#5d6a73} #cells i.on{color:var(--teal);font-weight:bold} #cells i.step{margin-left:10px}
   #shape{font-weight:bold;letter-spacing:2px;color:var(--teal);transform-origin:left;display:inline-block}
-  #goal{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 12px #000;padding:0 270px}
-  #task{position:absolute;left:50%;top:56px;width:280px;margin-left:-140px;text-align:center;transition:opacity .3s} #task div{height:8px;background:#2b343c;border-radius:2px;overflow:hidden} #taskbar{display:block;height:100%;background:var(--gold)} #taskbar.bad{background:#b48cff} #taskname{font-size:14px;text-shadow:0 0 6px #000}
+  #goal{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:18px;text-shadow:0 1px 4px #000,0 0 12px #000;padding:0 290px} #goal:not(:empty)::before{content:'> '} #goal{left:50%;right:auto;transform:translateX(-50%);padding:2px 12px;background:var(--back);max-width:calc(100vw - 640px);width:max-content}
+  #task{position:absolute;left:50%;top:56px;width:280px;margin-left:-140px;text-align:center;transition:opacity .3s} #task{white-space:nowrap} #taskbar{display:block;font-style:normal;font-weight:bold;color:var(--gold)} #taskbar.bad{color:#b48cff} #taskname{font-size:14px;text-shadow:0 0 6px #000}
   #low{position:absolute;left:0;right:0;bottom:34px;display:grid;justify-items:center;gap:10px;text-align:center;padding:0 24px}
-  #hint:not(:empty),#line:not(:empty){background:var(--back);padding:7px 14px;border-radius:6px;max-width:680px} #hint{color:var(--ink)} #line{font-size:18px} #note{color:var(--gold);text-shadow:0 0 6px #000,0 0 10px #000}
-  #holdbar{width:180px;height:7px;background:#2b343c;border-radius:2px;overflow:hidden} #hold{display:block;height:100%;background:var(--teal)}
+  #hint:not(:empty),#line:not(:empty){background:var(--back);padding:7px 14px;max-width:680px} #hint{color:var(--ink)} #line{font-size:18px} #note{color:var(--gold);text-shadow:0 0 6px #000,0 0 10px #000}
+  #hold{font-style:normal;font-weight:bold;color:var(--teal);background:var(--back);padding:2px 6px}
   #over{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:34px;font-weight:bold;text-shadow:0 0 16px #000} #oversmall{position:absolute;left:0;right:0;top:44%;text-align:center;text-shadow:0 0 8px #000}
   .page{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;transition:opacity .35s;overflow:auto}
-  #title{align-content:end;padding-bottom:7vh;background:linear-gradient(transparent 35%,rgba(7,9,12,.92) 82%)} #pause,#end{background:rgba(7,9,12,.84)}
-  h1{margin:0;font-size:clamp(34px,6vw,64px);line-height:1.05;letter-spacing:2px} h2{margin:0;font-size:30px} p{margin:0;max-width:600px} .soft{color:#b9bdb6}
-  button{font:inherit;font-weight:bold;color:#0b1416;background:var(--teal);border:0;border-radius:5px;padding:11px 24px;cursor:pointer} button.plain{background:#2f3a43;color:var(--ink)} button:hover{filter:brightness(1.12)} :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  #title{align-content:end;padding-bottom:7vh;background:linear-gradient(rgba(5,7,9,.9) 14%,transparent 30%),linear-gradient(transparent 35%,rgba(7,9,12,.92) 82%)} #pause,#end{background:rgba(5,7,9,.9)}
+  h1{margin:0} #title h1{position:absolute;left:0;right:0;top:5vh;display:grid;justify-content:center} #art{margin:0;font:bold clamp(5px,.88vw,13px)/1.05 ui-monospace,Menlo,Consolas,monospace;color:var(--teal);text-align:left;text-shadow:0 0 14px rgba(127,224,208,.35)} h2{margin:0;font-size:30px} p{margin:0;max-width:600px} .soft{color:#b9bdb6}
+  button{font:inherit;font-weight:bold;color:var(--teal);background:#05070a;border:0;padding:11px 14px;cursor:pointer} button::before{content:'[ '} button::after{content:' ]'} button.plain{color:var(--ink)} button:hover{color:#05070a;background:var(--teal)} :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center} label{display:block;text-align:left;cursor:pointer} dl{display:grid;grid-template-columns:auto auto;gap:3px 18px;text-align:left;margin:0} dt{color:var(--teal);font-weight:bold} dd{margin:0}
-  textarea{width:min(640px,86vw);height:190px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:#141b21;border:1px solid #34414b;border-radius:5px;padding:10px;resize:none;box-sizing:border-box} ol{text-align:left;margin:0;padding-left:24px;max-width:600px}
+  textarea{width:min(640px,86vw);height:190px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:#05070a;border:1px dashed #56636d;padding:10px;resize:none;box-sizing:border-box} ol{text-align:left;margin:0;padding-left:24px;max-width:600px}
   #load{position:fixed;inset:0;z-index:5;display:grid;place-content:center;text-align:center;white-space:pre-line;background:#07090c;color:var(--teal);transition:opacity .6s} #load.done{opacity:0;pointer-events:none} a{color:inherit}
-  @media (max-width:900px){#goal{top:118px;padding:0 20px} #task{top:178px}}
+  @media (max-width:900px){#goal{top:118px;max-width:calc(100vw - 40px)} #task{top:178px}}
   select{font:inherit;color:var(--ink);background:#2f3a43;border:0;border-radius:4px;padding:3px 8px} [hidden]{display:none!important}
 </style>
 <div id="load" role="status">Casting the type</div>
@@ -36,7 +36,7 @@
   <div id="over"></div><div id="oversmall"></div>
   <div id="low"><div id="note" role="status"></div><div id="line" aria-live="polite"></div><div id="hint"></div><div id="holdbar" class="off"><i id="hold"></i></div></div>
 </div>
-<div id="title" class="page"><h1>BORROWED BODY</h1><p>Your body is made of loose type. Grow to break things. Shed pieces to slip through, to hit, or to help.</p><div class="row"><button id="go">Play</button><button id="new" class="plain" hidden>Start over</button><button id="skip" class="plain">Start at Chapter 2</button></div><p class="soft"><span id="where">Chapter 1: Reject Bin</span>. Keyboard and mouse. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div>
+<div id="title" class="page"><h1 aria-label="Borrowed Body"><pre id="art" aria-hidden="true"></pre></h1><p>Your body is made of loose type. Grow to break things. Shed pieces to slip through, to hit, or to help.</p><div class="row"><button id="go">Play</button><button id="new" class="plain" hidden>Start over</button><button id="skip" class="plain">Start at Chapter 2</button></div><p class="soft"><span id="where">Chapter 1: Reject Bin</span>. Keyboard and mouse. <a href="./CREDITS.md" target="_blank" rel="noopener">Credits</a></p></div>
 <div id="pause" class="page off" inert><h2>Paused</h2>
   <dl><dt>WASD or arrows</dt><dd>Move</dd><dt>Click or J</dt><dd>Strike</dd><dt>Space, Shift, right-click</dt><dd>Dash</dd><dt>Q</dt><dd>Throw off a piece. Hold for more</dd><dt>R</dt><dd>Call your pieces back</dd><dt>Hold E</dt><dd>Lend or give</dd></dl>
   <div><label><input type="checkbox" id="gentle"> Gentle mode: hits hurt half as much</label><label><input type="checkbox" id="shake"> Screen shake</label><label><input type="checkbox" id="sound"> Sound</label><label>Picture detail <select id="detail"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label></div>

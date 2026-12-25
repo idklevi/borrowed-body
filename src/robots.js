@@ -9,8 +9,8 @@ const ss = THREE.MathUtils.smoothstep, damp = (a, b, r, dt) => a + (b - a) * (1 
 const HOT = new THREE.Color(0xff5a30);
 
 function build(kind) {
-  const root = new THREE.Group(), mats = [], lights = []; const mat = o => { const m = glyphMaterial({ ramp: 'steel', density: 17, fill: .9, gain: 1.25, ...o }); mats.push(m); return m; };
-  const steel = mat({ color: 0x8496a6 }), dark = mat({ color: 0x4e5b68, density: 20 }), light = (color) => { const m = mat({ color, density: 14, emissive: .9, fill: 1.4 }); m.userData.own = new THREE.Color(color); lights.push(m); return m; };
+  const root = new THREE.Group(), mats = [], lights = []; const mat = o => { const m = glyphMaterial({ ramp: 'steel', density: 17, thin: false, px: 12, fill: 1.2, gain: 1.45, emissive: .22, ...o }); mats.push(m); return m; };
+  const steel = mat({ color: 0xb4c8da }), dark = mat({ color: 0x7c8fa0, density: 20 }), light = (color) => { const m = mat({ color, density: 14, emissive: .9, fill: 1.4 }); m.userData.own = new THREE.Color(color); lights.push(m); return m; };
   const add = (parent, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); parent.add(o); return o; }, moving = {};
   if (kind === 'sweeper') {
     const orange = light(0xe8893a), hull = box(.92, .42, .86); { const p = hull.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setZ(i, p.getZ(i) * .55 - .12); p.setX(i, p.getX(i) * .8); } hull.computeVertexNormals(); }

@@ -17,9 +17,9 @@ import { SCENES } from './campaign.js';
 
 const lines = [], learnt = {}, $ = id => document.getElementById(id), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt)), calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); document.body.prepend(renderer.domElement);
-G.uAir.value.setRGB(.040, .058, .074); G.uAmbient.value = .24; G.uMoon.value.set(-.35, .78, .52).normalize(); G.uGlow.value = 1.25;
+G.uAir.value.setRGB(.009, .014, .019); G.uAmbient.value = .24; G.uMoon.value.set(-.35, .78, .52).normalize(); G.uGlow.value = 1.25;
 const scene = new THREE.Scene(); scene.background = G.uAir.value; const camera = new THREE.PerspectiveCamera(46, 1, .1, 220), { composer } = makePost(renderer, scene, camera);
-function resize() { renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); G.uCell.value = renderer.getPixelRatio(); G.uPx.value = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360); }
 addEventListener('resize', resize); resize();
 
 const game = new Game(), sound = await loadSound().catch(e => { failed(e); throw e; }), arena = makeArena(), robots = makeRobots(scene), field = blockField(2400);
@@ -32,7 +32,7 @@ const GOLD = new THREE.Color(0xf0c96a), MINE = new THREE.Color(0x58c4b8), notes 
 // ───────── controls ─────────
 const keys = {}, want = { attack: false, dash: false, call: false, shed: false }; let mode = 'title', shaking = !calmQuery.matches, idleFor = 0;
 const show = (id, on) => { $(id).classList.toggle('off', !on); $(id).inert = !on; };
-const saves = makeSaves(() => localStorage), saved = saves.read(), prefs = { shake: !calmQuery.matches, sound: true, gentle: false, detail: 'normal', ...saves.settings() }, DETAIL = { low: .75, normal: 1.25, high: 2 };
+const saves = makeSaves(() => localStorage), saved = saves.read(), prefs = { shake: !calmQuery.matches, sound: true, gentle: false, detail: 'normal', ...saves.settings() }, DETAIL = { low: .75, normal: 1.5, high: 2 };
 function keep() { saves.keep(prefs); }
 function detail(d) { prefs.detail = d in DETAIL ? d : 'normal'; renderer.setPixelRatio(Math.min(devicePixelRatio, DETAIL[prefs.detail])); dust.visible = prefs.detail !== 'low'; resize(); }
 /** Carry on from the save, if there is one. */
@@ -70,7 +70,9 @@ function speech(dt) {
   hushFor -= dt; if (hushFor <= 0) { const l = lines.shift(); if (l) { $('line').style.color = TINT[l.who]; set('line', `${l.who}: ${l.text}`); hushFor = 1.6 + l.text.length * .045; } else set('line', ''); }
   noteFor -= dt; if (noteFor <= 0) set('note', '');
 }
-const cells = $('cells'); for (let i = 0; i < MAX; i++) { const c = document.createElement('i'); if (i === FORMS.balanced.from - 1 || i === FORMS.heavy.from - 1) c.className = 'step'; cells.append(c); }
+/** A bar made of characters. */
+const bar = (k, n = 24) => { const full = Math.round(Math.min(Math.max(k, 0), 1) * n); return `[${'#'.repeat(full)}${'.'.repeat(n - full)}]`; };
+const cells = $('cells'); for (let i = 0; i < MAX; i++) { const c = document.createElement('i'); c.textContent = '[ ]'; if (i === FORMS.balanced.from - 1 || i === FORMS.heavy.from - 1) c.className = 'step'; cells.append(c); }
 /** Hints appear only while they are useful, and stop once you have done the thing. */
 function hint() {
   const g = game, p = g.p, s = g.stats; if (g.dead || g.done) return ''; if (g.near) return g.near.text;
@@ -142,10 +144,10 @@ function step(real) {
 }
 function hudStep(real) {
   const g = game, on = mode !== 'title'; $('hud').classList.toggle('off', !on || mode === 'end'); if (!on) return; const hp = Math.max(g.vitals.hp / g.vitals.max, 0);
-  $('hp').style.width = `${hp * 100}%`; $('hp').classList.toggle('low', hp < .35); if (last.hpv !== g.vitals.hp) { last.hpv = g.vitals.hp; $('health').setAttribute('aria-valuenow', Math.round(hp * 100)); }
-  if (last.mass !== g.mass) { last.mass = g.mass; [...cells.children].forEach((c, i) => c.classList.toggle('on', i < g.mass)); cells.setAttribute('aria-label', `Body ${g.mass} of ${MAX}`); } set('shape', FORMS[g.p.form].name); pop = damp(pop, 0, 4, real); $('shape').style.transform = `scale(${1 + pop * .5})`; $('body').dataset.form = g.p.form;
-  set('goal', g.goal); set('hint', mode === 'play' ? hint() : ''); $('hold').style.width = g.near ? `${g.hold / g.near.time * 100}%` : '0'; $('holdbar').classList.toggle('off', !g.near || g.hold === 0);
-  const both = g.full('S03_left') && g.full('S03_right'), cage = g.captive, bar = cage && !cage.open && cage.grab > .02 ? ['The Collector is taking the cage', cage.grab, 1] : g.room === 4 && !g.told.locked && g.crank > 0 ? [g.full('S05_bridge') ? 'The bridge is coming out' : 'Slipping back: the tray needs 2 pieces', g.crank] : g.room === 5 && cage.up > 0 && (cage.up < 1 || g.full('S06_shelf')) ? [g.full('S06_shelf') ? 'The shelf is coming down' : 'Stopped: the tray is empty', 1 - cage.up] : g.room === 2 && !g.done && g.lift < 1 && (g.lift > 0 || both) ? [both ? 'The lift is coming down' : 'Stopped: a tray is empty', g.lift] : null; $('task').classList.toggle('off', !bar); if (bar) { set('taskname', bar[0]); $('taskbar').style.width = `${bar[1] * 100}%`; $('taskbar').classList.toggle('bad', !!bar[2]); }
+  set('hp', bar(hp, 25));  $('hp').classList.toggle('low', hp < .35); if (last.hpv !== g.vitals.hp) { last.hpv = g.vitals.hp; $('health').setAttribute('aria-valuenow', Math.round(hp * 100)); }
+  if (last.mass !== g.mass) { last.mass = g.mass; [...cells.children].forEach((c, i) => { c.classList.toggle('on', i < g.mass); c.textContent = i < g.mass ? `[${'BORROWEDIT'[i]}]` : '[ ]'; }); cells.setAttribute('aria-label', `Body ${g.mass} of ${MAX}`); } set('shape', FORMS[g.p.form].name); pop = damp(pop, 0, 4, real); $('shape').style.transform = `scale(${1 + pop * .5})`; $('body').dataset.form = g.p.form;
+  set('goal', g.goal); set('hint', mode === 'play' ? hint() : ''); set('hold', bar(g.near ? g.hold / g.near.time : 0, 18)); $('holdbar').classList.toggle('off', !g.near || g.hold === 0);
+  const both = g.full('S03_left') && g.full('S03_right'), cage = g.captive, job = cage && !cage.open && cage.grab > .02 ? ['The Collector is taking the cage', cage.grab, 1] : g.room === 4 && !g.told.locked && g.crank > 0 ? [g.full('S05_bridge') ? 'The bridge is coming out' : 'Slipping back: the tray needs 2 pieces', g.crank] : g.room === 5 && cage.up > 0 && (cage.up < 1 || g.full('S06_shelf')) ? [g.full('S06_shelf') ? 'The shelf is coming down' : 'Stopped: the tray is empty', 1 - cage.up] : g.room === 2 && !g.done && g.lift < 1 && (g.lift > 0 || both) ? [both ? 'The lift is coming down' : 'Stopped: a tray is empty', g.lift] : null; $('task').classList.toggle('off', !job); if (job) { set('taskname', job[0]); set('taskbar', bar(job[1], 28)); $('taskbar').classList.toggle('bad', !!job[2]); }
   set('over', g.dead ? 'You came apart' : ''); set('oversmall', g.dead ? 'Any key to pull yourself together' : '');
 }
 function finish() {
@@ -156,6 +158,9 @@ function finish() {
   $('next').hidden = !game.more; $('more').classList.toggle('plain', game.more);
   $('score').textContent = `${m}:${sec} · ${s.retries} ${s.retries === 1 ? 'retry' : 'retries'} · left with ${game.mass} of ${MAX}`; $('copy').textContent = 'Copy play notes'; $('notes').value = notes.text(); show('end', true); $(game.more ? 'next' : 'more').focus();
 }
+// The title, drawn with its own letters
+{ const words = ['BORROWED BODY'], c = document.createElement('canvas'), W = 168, H = 14; c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = 'bold 19px Menlo, Consolas, monospace'; x.setTransform(1.12, 0, 0, .62, W / 2, 0); words.forEach((w, i) => x.fillText(w, 0, 11 + i * 21));
+  const px = x.getImageData(0, 0, W, H).data; let out = '', n = 0; for (let j = 0; j < H; j++) { let line = ''; for (let i = 0; i < W; i++) { const a = px[(j * W + i) * 4 + 3]; line += a > 150 ? 'BORROWEDBODY'[n++ % 12] : a > 60 ? ':' : ' '; } out += `${line.trimEnd()}\n`; } $('art').textContent = out.replace(/^(\s*\n)+/, '').trimEnd(); }
 let then = performance.now(), held = false; const frame = now => { const dt = Math.min((now - then) / 1000, .05); then = now; if (!held) { step(dt); composer.render(); } requestAnimationFrame(frame); };
 robots.warm(true); step(1 / 60); robots.warm(true); arena.warm(true); slamMark.visible = askMark.visible = grabMark.visible = true; composer.render(); robots.warm(false); slamMark.visible = askMark.visible = grabMark.visible = false; step(1 / 60); composer.render(); loaded(); $('go').focus({ preventScroll: true }); requestAnimationFrame(frame);
 

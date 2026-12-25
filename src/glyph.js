@@ -7,7 +7,7 @@ export const LAMPS = 8;                                  // how many lamps can l
 const RAMPS = {
   cloth: ' .:;++SSZZWWNNNN',
   stone: ' .::;rcciiuunnoe',
-  wood:  ' .-|/|(){}[]IIHH',
+  wood:  ' .-;|/(){}[]IFEH',
   hair:  "..--==++++xx####",
   rim:   '////////////////',
   body:  ' .:;aceoausea#8@',
@@ -19,7 +19,8 @@ const RAMPS = {
   laugh: 'HAHAHAHAhahaha!!',
   shout: 'STOP!STOP!STOP!!',
   type:  'BORWEDYAKMSTGHNX',
-  steel: ' .-:=+=xx##HHHMM',
+  steel: ' .-:;=+*xo%#XHBM',
+  air:   '  ..,,::;;~~-+*>',
   fx:    "*#+^~()/'*#o@xs1",
 };
 const ROWS = Object.keys(RAMPS), COLS = 16, CELL = 64;
@@ -46,7 +47,8 @@ export const atlas = makeAtlas();
 export const G = {
   uAtlas: { value: atlas },
   uTime:  { value: 0 },
-  uLod:   { value: 1 },                                   // halves density as camera leaves
+  uCell:  { value: 1 },                                   // screen pixels per page pixel, for text on a flat grid
+  uPx:    { value: 900 },                                 // how many screen pixels one metre covers, one metre away
   uMoon:  { value: new THREE.Vector3(-0.85, 0.42, 0.35).normalize() },
   uFire:  { value: new THREE.Vector3(0, 2, 0) },
   uPlayer:{ value: new THREE.Vector3() },
@@ -104,13 +106,15 @@ const CROWD_VERT = /* glsl */`
 
 // ───────────────────── 2. SURFACE GLYPH MATERIAL ─────────────────────
 // Characters live on the surface, in rest-pose space, and pick themselves by light.
-export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = false, fill = 0.05, side = THREE.FrontSide,
+// Letters keep a readable size on screen: `px` is the height to aim for, and the grid halves or doubles to stay near it.
+// The surface under them is almost black, so what you see is the text. Thin parts keep some fill or they would vanish.
+export function glyphMaterial({ ramp, px = 14, color = 0xffffff, density = 18, thin = density >= 12 || ramp === 'rim', useUV = false, fill = 0.05, side = THREE.FrontSide,
                          emissive = 0, gain = 1, infect = 1, noise = 0, skin = 0x8a7060, poses = null, map = null, scenery = false, cut = scenery, scroll = 0 }) {
   return new THREE.ShaderMaterial({ side,
     uniforms: { ...G,
       uRow: { value: row(ramp) }, uColor: { value: new THREE.Color(color) },
       uSkin: { value: new THREE.Color(skin) }, uDensity: { value: density },
-      uFill: { value: fill }, uEmissive: { value: emissive }, uGain: { value: gain },
+      uFill: { value: fill * (thin ? .28 : .10) }, uSize: { value: px }, uEmissive: { value: emissive }, uGain: { value: gain },
       uInfect: { value: infect }, uNoise: { value: noise },
       uFlash: { value: 0 }, uWound: { value: 0 }, uGone: { value: 0 }, uPoses: { value: poses }, uMap: { value: map }, uScroll: { value: scroll } },
     defines: { ...(map && { PICTURE: 1 }), ...(scenery && { SCENERY: 1 }), ...(cut && { CUT: 1 }), ...(useUV && { USE_GLYPH_UV: 1 }), ...(poses && { CROWD: 1 }) },
@@ -153,7 +157,7 @@ export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = fa
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */`
-      uniform float uTime,uLod,uRow,uDensity,uFill,uEmissive,uGain,uInfect,uNoise,uFlash,uWound,uGone;
+      uniform float uTime,uPx,uSize,uRow,uDensity,uFill,uEmissive,uGain,uInfect,uNoise,uFlash,uWound,uGone;
       uniform vec3 uMoon,uColor,uSkin,uAir; uniform float uGlow,uAmbient;
       varying vec3 vRest, vRestN, vWorld, vN; varying vec2 vG;
       #ifdef PICTURE
@@ -180,7 +184,7 @@ export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = fa
           return vG;
         #else                                              // hard triplanar, no blending
           vec3 a = abs(vRestN), p = vRest;
-          if (a.y > a.x && a.y > a.z) return vec2(p.x, -p.z);
+          if (a.y > a.x && a.y > a.z) return vec2(p.x, -p.z*.62);   // stretched away from the camera, so floor text is not squashed flat
           if (a.x > a.z) return vec2(-p.z*sign(vRestN.x), p.y);
           return vec2(p.x*sign(vRestN.z), p.y);
         #endif
@@ -201,8 +205,12 @@ export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = fa
           paint = pic/(top+0.03) * (0.42+0.85*sqrt(top)) * uColor; L *= 0.55 + 1.1*sqrt(top);
         #endif
 
-        vec2 g = surfaceCoord() * uDensity * uLod * vec2(1.65, 1.0);
-        vec2 cell = floor(g), f = g - cell, gx = dFdx(g), gy = dFdy(g);
+        vec2 s0 = surfaceCoord() * uDensity * vec2(1.65, 1.0), sx = dFdx(s0), sy = dFdy(s0);
+        // Which size of letter? Ask at the middle of a big cell, so its whole block agrees and no letter is cut where the size changes.
+        float want = log2(uPx / (uDensity * uSize * max(distance(vWorld, cameraPosition), .5))), big = exp2(floor(want)), turn = sx.x*sy.y - sy.x*sx.y;
+        if (abs(turn) > 1e-9) { vec2 d = (floor(s0*big) + .5)/big - s0; want += clamp(dot(vec2(dFdx(want), dFdy(want)), vec2(sy.y*d.x - sy.x*d.y, -sx.y*d.x + sx.x*d.y)/turn), -.5, .5); }
+        float lod = big * (want - log2(big) > .5 ? 2.0 : 1.0); vec2 g = s0 * lod;
+        vec2 cell = floor(g), f = g - cell, gx = sx * lod, gy = sy * lod;
 
         // One character must see ONE light value. Extrapolate L to the cell centre.
         float det = gx.x*gy.y - gy.x*gx.y, Lc = L;
@@ -216,11 +224,11 @@ export function glyphMaterial({ ramp, color = 0xffffff, density = 18, useUV = fa
         #ifdef CUT
           if (h < cutAway(vWorld)) discard;
         #endif
-        float lum = clamp(pow(max(Lc,0.0),0.7)*uGain + (h-0.5)*0.14, 0.0, 0.999);
+        float lum = clamp(pow(max(Lc,0.0),0.7)*uGain + (h-0.5)*0.26, 0.0, 0.999);
         float ink = glyph(floor(lum*16.0), uRow, f, gx, gy) * step(WOUND, fract(h*7.31));
 
         vec3 tint = paint * mix(vec3(0.80,0.88,1.0), vec3(1.0,0.62,0.30), clamp(fire/(moon+fire+.1),0.,1.));
-        vec3 col = tint*uFill*L*0.4 + tint*ink*(0.03 + lum*lum*0.95 + GLOW);
+        vec3 col = tint*uFill*L*0.4 + tint*ink*(0.16 + lum*1.25 + GLOW*1.15)*(.8 + .4*fract(h*17.3));
 
         // Infection: each cell flips once the front passes it. Edge cells burn red.
         float front = uInfect*1.5 - 0.25 - vRest.y*0.12;
@@ -286,8 +294,8 @@ export function blockField(max = 1400) {
       void main(){
         vec3 n = normalize(vN), f = uFire - vW; float moon = max(dot(n, uMoon), 0.0), lit = lamps(vW, n), fire = (.4 + .6*max(dot(n, normalize(f)), 0.0))*.5*uGlow/(1.0 + dot(f, f)*.7);
         float L = uAmbient*1.5 + .75*moon + .35*max(n.y, 0.0) + lit + fire; vec2 e = min(vF, 1.0 - vF); float rim = 1.0 - smoothstep(.05, .10, min(e.x, e.y));
-        float ink = glyph(vS.x, ${row('type')}.0, (vF - .5)*1.18 + .5, dFdx(vF)*1.18, dFdy(vF)*1.18);
-        vec3 body = vC*(.16 + rim*.34), face = mix(vC, vec3(1.0), .42)*1.05, col = mix(body, face, ink)*L + vC*vS.y*(.25 + ink);
+        float ink = glyph(vS.x, ${row('type')}.0, (vF - .5)*1.02 + .5, dFdx(vF)*1.02, dFdy(vF)*1.02);
+        vec3 body = vC*(.045 + rim*.13), face = mix(vC, vec3(1.0), .16)*1.25, col = mix(body, face, ink)*(min(L, 1.0) + .16) + vC*vS.y*(.12 + ink*1.3);
         float fog = smoothstep(12.0, 34.0, distance(vW, uFire)); gl_FragColor = vec4(mix(col, uAir, fog*(1.0 - clamp(vS.y, 0.0, .8))), 1.0);
       }` }));
   mesh.frustumCulled = false; let n = 0;
