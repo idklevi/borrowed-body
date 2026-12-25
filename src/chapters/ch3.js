@@ -161,9 +161,9 @@ export default {
       once('ask', told.kneel && t > told.kneel + 3, () => { M.pose = null; M.look = 'you'; M.goals = [{ x: 1.4, z: -69.6 }, { x: 1.6, z: -72.6 }]; g.pip.goals = null; g.closed.S09_hatch = false; g.line('Mara', 'The hatch sticks. Lend me one piece to hold it. You’ll have it straight back.'); });
       if (!told.in) door.open = full || (door.open && over(p, door, .7));
       once('hatch', full, () => { g.say('hatch', { at: { x: 0, z: -74.7 } }); g.line('Mara', 'There. Mind the step. It’s warm inside.'); M.goals = [{ x: 0, z: -73.6 }, { x: 0, z: -79.4 }, { x: -1.6, z: -86 }, { x: .6, z: -88.6 }]; });
-      once('in', p.z < -78.4, () => { all.forEach((f, i) => { const to = [{ x: 1.4, z: -85.6 }, { x: -3.6, z: -87.8 }, { x: 7.4, z: -84 }, { x: 3.7, z: -88.9 }][i]; f.goals = [...(f.z > -73 ? [{ x: 0, z: -73.4 }] : []), { x: 0, z: -79.6 }, to]; }); });
+      once('in', p.z < -78.4, () => { door.open = true; all.forEach((f, i) => { const to = [{ x: 1.4, z: -85.6 }, { x: -3.6, z: -87.8 }, { x: 7.4, z: -84 }, { x: 3.7, z: -88.9 }][i]; f.goals = [...(f.z > -73 ? [{ x: 0, z: -73.4 }] : []), { x: 0, z: -79.6 }, to]; }); });
       once('back', told.in && t > told.in + 2.6, () => { g.shut = true; g.sendBack('S09_hatch'); g.say('returned'); g.line('Mara', 'One piece, as lent. I don’t keep what isn’t mine.'); });
-      once('home', told.back && t > told.back + 3.4 && all.every(f => f.z < -79) && M.z < -79, () => { door.open = false; g.inside = true; g.say('slowdoor', { at: { x: 0, z: -74.7 } }); g.line('Dot', 'It’s warm. Is it allowed to be warm?'); });
+      once('home', told.back && t > told.back + 3.4 && p.z < -78.4 && all.every(f => f.z < -79) && M.z < -79, () => { door.open = false; g.inside = true; g.say('slowdoor', { at: { x: 0, z: -74.7 } }); g.line('Dot', 'It’s warm. Is it allowed to be warm?'); });
       once('sorted', told.home && t > told.home + 3.2, () => { g.line('Nim', 'Do we have to be sorted here?'); g.line('Mara', 'Nothing in here gets sorted. Sit down before you fall down.'); });
       once('tools', told.home && flat(p, g.friends.Tick) < 2.2, () => g.line('Tick', 'Forty-one spanners. All different. I love every one.'));
       once('pip', told.home && flat(p, g.pip) < 1.7, () => { g.pip.wave = true; g.line('Pip', 'She said come in. To us. Nobody ever says that to us.'); }); if (told.pip && t > told.pip + 3) g.pip.wave = false;
@@ -176,7 +176,7 @@ export default {
     const T = g.told, r = g.room - 6;
     if (r === 0) return T.dark ? 'Go through the gate' : T.fuse ? `Break the lock box by each coil: ${BOXES.filter(b => g.locks[b.id].broken).length} of 2` : T.crusher ? 'Break the Crusher' : T.magnet ? 'Break the Magnet' : 'Cross while the coil rests';
     if (r === 1) { const G = g.gantry; return G.dead ? T.gate ? 'Go through the big door' : 'It’s coming down' : !G.on ? 'Get ready' : G.open ? 'Hit the latch' : G.phase === 'B' && (G.pull || G.warn) ? 'Get behind a pillar' : G.step?.do === 'sweep' ? 'Get off the marked lane' : G.step?.do === 'slam' ? 'Move out of the square' : 'Watch for the latch'; }
-    return rested(g) ? 'Sit down by the stove' : T.in ? 'Look round the workshop' : g.full('S09_hatch') ? 'Go through the hatch' : T.ask ? 'Lend the tray 1 piece' : T.meet ? 'Meet the worker' : g.p.z > GAP.z1 ? 'Dash across the conveyor' : 'Wait for the others';
+    return T.back && !T.home && g.p.z > -78.4 ? 'Come back in, out of the cold' : rested(g) ? 'Sit down by the stove' : T.in ? 'Look round the workshop' : g.full('S09_hatch') ? 'Go through the hatch' : T.ask ? 'Lend the tray 1 piece' : T.meet ? 'Meet the worker' : g.p.z > GAP.z1 ? 'Dash across the conveyor' : 'Wait for the others';
   },
   hint(g) {
     const p = g.p, T = g.told, loose = g.ledger.pieces.some(q => q.mine && q.state === 'rest' && q.age > .6);
