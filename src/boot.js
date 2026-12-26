@@ -15,6 +15,9 @@
   const canvas = $('mark'), ctx = canvas.getContext('2d'), load = $('load'), status = $('loadtext'), meter = $('loadbar');
   const marks = [], heap = []; let W, H, dpr, cell = 0, atlas, pose = 'load', target = 0, shown = 0, broken = false, ready = null, gone = 0, then = performance.now(), running = true, pressed = false;
 
+  // The game needs a keyboard. A touch laptop still has a mouse or trackpad, so it is let in.
+  const agent = navigator.userAgent, phone = /Android|iPhone|iPad|iPod|Mobile/i.test(agent) || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+
   let n = 0; for (const [word, x0, y0] of WORDS) { let x = x0; for (const c of word) { FACE[c].forEach((row, j) => [...row].forEach((on, i) => { if (on === '#') marks.push({ c: x + i, r: y0 + j, ch: TEXT[n++ % 12], ink: word === 'BODY' ? 1 : 0 }); })); x += FACE[c][0].length + 1.4; } }
   for (const m of marks) { m.when = m.c / COLS * .72 + Math.random() * .28; m.turn = rand(-2.6, 2.6); m.vx = m.vy = 0; m.free = false; if (Math.random() < .018) m.ink = 2; }
   for (let i = 0; i < 520; i++) heap.push({ u: Math.random(), k: Math.random(), ch: TEXT[i % 12], turn: rand(-3, 3), drop: rand(.7, 1.6) });
@@ -22,6 +25,7 @@
   const mound = u => .035 + .085 * Math.exp(-(((u - .2) / .16) ** 2)) + .12 * Math.exp(-(((u - .83) / .15) ** 2)) + .03 * Math.sin(u * 21);
   /** Where the name sits: filling the middle while loading, then at the left above the menu. */
   function place() {
+    if (phone) { const low = $('loadlow'), w = Math.min(W * .84, 520, H * .95), tall = w / COLS / .6 * ROWS, y = Math.max(12, (H - tall - 26 - low.offsetHeight) * .42); low.style.top = `${y + tall + 26}px`; return { x: (W - w) / 2, y, size: w / COLS }; }   // the name and the message, centred together
     if (pose === 'load') { const w = Math.min(W * .84, 1100, H * 1.35); return { x: (W - w) / 2, y: H * .44 - w / COLS / .6 * ROWS / 2, size: w / COLS }; }
     const w = Math.min(W - 48, Math.max(W * .47, 330), 760, H * .82); return { x: Math.max(W * .055, 24), y: H * .085, size: w / COLS };
   }
@@ -44,7 +48,7 @@
       if (shown >= 1 && ready && !load.classList.contains('set')) { load.classList.add('set'); status.textContent = 'Press any key'; if (pressed) leave(); }
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); if (pose !== 'load') gone += dt;
-    if (gone < 1.6) for (const h of heap) { const y = H - h.k * mound(h.u) * H + (gone * h.drop) ** 2 * 700; if (y < H + 20) draw(h.ch, h.u * W, y, 4, h.turn); }
+    if (gone < 1.6 && !(phone && H < 500)) for (const h of heap) { const y = H - h.k * mound(h.u) * H + (gone * h.drop) ** 2 * 700; if (y < H + 20) draw(h.ch, h.u * W, y, 4, h.turn); }
     const sweep = (t * .22 % 1.5) * 1.5 - .3, shift = cell * .55;
     for (const m of marks) {
       if (!m.free && shown >= m.when * .97) { m.free = true; m.vy = -rand(200, 620); if (calm.matches) { m.x = m.hx; m.y = m.hy; m.vy = 0; } }
@@ -65,6 +69,8 @@
   addEventListener('keydown', press, true); addEventListener('pointerup', press, true);
 
   window.boot = {
+    /** True on a phone or tablet, where the game is not loaded at all. */
+    phone,
     get waiting() { return pose === 'load'; },
     /** k: 0 to 1. what: a few words about it. */
     progress(k, what) { if (broken) return; target = Math.max(target, k); if (what && !load.classList.contains('set')) status.textContent = what; },
@@ -74,5 +80,9 @@
     /** Let the letters drop: the game is starting. now: skip the show. */
     fall(now) { if (pose === 'load') { load.remove(); ready = null; } pose = 'fall'; gone = 0; if (now || calm.matches) { running = false; canvas.hidden = true; } else for (const m of marks) { m.free = true; m.vx = rand(-160, 160); m.vy = -rand(60, 420); } },
   };
-  resize(); boot.progress(.06); requestAnimationFrame(frame);
+  if (phone) {
+    const line = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
+    load.classList.add('phone'); status.replaceChildren(line('b', 'Play this on a PC'), line('span', 'Borrowed Body needs a keyboard, so it doesn’t run on phones or tablets. Open this address on your computer:'), line('i', location.host));
+  }
+  resize(); boot.progress(phone ? 1 : .06); requestAnimationFrame(frame);
 })();

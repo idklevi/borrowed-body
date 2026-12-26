@@ -8,7 +8,7 @@ You are Loose, a creature made of metal type. Every block in your body is matter
 
 Borrowed Body is a 3D action game drawn almost entirely with letters. The floors, machines, city and smoke are all text. The whole story is playable: eight chapters, 24 scenes and three endings. It still needs playtesting, so expect rough edges.
 
-You need a computer with a keyboard. There are no touch controls.
+You need a computer with a keyboard. There are no touch controls, so phones and tablets show a message asking you to open the game on a PC.
 
 ## Screenshots
 
